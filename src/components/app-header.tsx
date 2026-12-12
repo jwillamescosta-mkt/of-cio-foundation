@@ -18,6 +18,7 @@ const routeTitles: Record<string, string> = {
   "/agenda": "Agenda",
   "/clientes": "Clientes",
   "/dinheiro": "Dinheiro",
+  "/calculadora": "Imposto 2027",
   "/settings": "Configurações",
 };
 
