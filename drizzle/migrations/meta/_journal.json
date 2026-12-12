@@ -15,6 +15,13 @@
       "when": 1794807336919,
       "tag": "0001_dados_da_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797118526453,
+      "tag": "0002_orcamentos_e_documentos",
+      "breakpoints": true
     }
   ]
 }

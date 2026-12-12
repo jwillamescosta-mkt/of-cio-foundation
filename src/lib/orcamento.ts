@@ -1,0 +1,132 @@
+/**
+ * Regras do orçamento que valem no navegador e no servidor: formato dos itens,
+ * totais por nível e textos de status. Valores sempre em centavos.
+ */
+
+export type NivelOrcamento = { id: string; name: string; description: string | null };
+
+export type ItemOrcamento = {
+  /** Identificador da linha dentro do orçamento */
+  id: string;
+  /** Item da tabela de preços de onde a linha veio (vazio em item avulso) */
+  catalog_item_id: string | null;
+  name: string;
+  qty: number;
+  /** Preço unitário por nível, em centavos: { "<id do nível>": 15000 } */
+  prices: Record<string, number>;
+};
+
+export type StatusOrcamento = "rascunho" | "enviado" | "aprovado" | "recusado";
+
+export const statusOrcamento: Record<StatusOrcamento, { rotulo: string; tom: "neutro" | "aviso" | "ok" | "erro" }> = {
+  rascunho: { rotulo: "Rascunho", tom: "neutro" },
+  enviado: { rotulo: "Enviado", tom: "aviso" },
+  aprovado: { rotulo: "Aprovado", tom: "ok" },
+  recusado: { rotulo: "Recusado", tom: "erro" },
+};
+
+export const origensCliente = [
+  { valor: "meta", rotulo: "Instagram ou Facebook" },
+  { valor: "google", rotulo: "Google" },
+  { valor: "indicacao", rotulo: "Indicação" },
+  { valor: "prospeccao", rotulo: "Prospecção" },
+  { valor: "cliente_antigo", rotulo: "Cliente antigo" },
+  { valor: "outro", rotulo: "Outro" },
+] as const;
+
+export type OrigemCliente = (typeof origensCliente)[number]["valor"];
+
+export const rotuloOrigem = (v: string | null | undefined) =>
+  origensCliente.find((o) => o.valor === v)?.rotulo ?? null;
+
+/** Preço unitário de um item num nível. Item sem preço no nível vale zero. */
+export function precoNoNivel(item: ItemOrcamento, nivelId: string) {
+  const v = item.prices?.[nivelId];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
+}
+
+export function totalItem(item: ItemOrcamento, nivelId: string) {
+  return precoNoNivel(item, nivelId) * Math.max(0, item.qty || 0);
+}
+
+export function subtotalNivel(itens: ItemOrcamento[], nivelId: string) {
+  return itens.reduce((soma, i) => soma + totalItem(i, nivelId), 0);
+}
+
+/** Total de um nível já com desconto, nunca negativo. */
+export function totalNivel(itens: ItemOrcamento[], nivelId: string, descontoCentavos: number) {
+  return Math.max(0, subtotalNivel(itens, nivelId) - Math.max(0, descontoCentavos || 0));
+}
+
+/** Nível usado como referência: o escolhido; se não houver, o mais barato. */
+export function nivelReferencia(
+  niveis: NivelOrcamento[],
+  itens: ItemOrcamento[],
+  escolhido: string | null | undefined,
+) {
+  if (escolhido && niveis.some((n) => n.id === escolhido)) return escolhido;
+  let melhor: string | null = null;
+  let menor = Infinity;
+  for (const n of niveis) {
+    const t = subtotalNivel(itens, n.id);
+    if (t < menor) {
+      menor = t;
+      melhor = n.id;
+    }
+  }
+  return melhor;
+}
+
+/** Centavos para texto de campo: 15000 → "150,00". Zero vira vazio. */
+export function centavosParaCampo(c: number | null | undefined) {
+  if (!c) return "";
+  return (c / 100).toFixed(2).replace(".", ",");
+}
+
+/** Texto de campo para centavos: "1.234,5" → 123450. Vazio ou inválido vira 0. */
+export function campoParaCentavos(v: string) {
+  const limpo = (v || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+  const n = Number(limpo);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+}
+
+/** Formata centavos em R$ 1.234,56. */
+export function reais(centavos: number | null | undefined) {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+  }).format((centavos ?? 0) / 100);
+}
+
+export const novoId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** Tabela modelo para empresas de higienização de estofados. Preços em branco: cada empresa preenche os seus. */
+export const modeloEstofados = {
+  niveis: [
+    { name: "Só higienização", description: "Limpeza profunda com extração" },
+    { name: "Higienização e impermeabilização", description: "Limpeza mais proteção contra líquidos e manchas" },
+    { name: "Higienização e proteção pet", description: "Limpeza mais tratamento contra odor e pelos de animais" },
+  ],
+  itens: [
+    { category: "Sofás", name: "Sofá 2 lugares" },
+    { category: "Sofás", name: "Sofá 3 lugares" },
+    { category: "Sofás", name: "Sofá 4 lugares" },
+    { category: "Sofás", name: "Sofá de canto (por assento)" },
+    { category: "Sofás", name: "Sofá retrátil e reclinável (por assento)" },
+    { category: "Sofás", name: "Poltrona" },
+    { category: "Cadeiras", name: "Cadeira (assento)" },
+    { category: "Cadeiras", name: "Cadeira (assento e encosto)" },
+    { category: "Colchões", name: "Colchão de solteiro (dois lados)" },
+    { category: "Colchões", name: "Colchão de casal (dois lados)" },
+    { category: "Colchões", name: "Colchão queen (dois lados)" },
+    { category: "Colchões", name: "Colchão king (dois lados)" },
+    { category: "Outros", name: "Cabeceira" },
+    { category: "Outros", name: "Puff" },
+    { category: "Outros", name: "Tapete (por metro quadrado)" },
+    { category: "Outros", name: "Banco de carro (jogo completo)" },
+  ],
+};

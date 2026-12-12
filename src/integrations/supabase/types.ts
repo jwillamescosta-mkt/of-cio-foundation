@@ -14,6 +14,53 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalog_items: {
+        Row: {
+          active: boolean
+          category: string | null
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          position: number
+          prices: Json
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          position?: number
+          prices?: Json
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          position?: number
+          prices?: Json
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_items_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address_city: string | null
@@ -32,6 +79,7 @@ export type Database = {
           notes: string | null
           org_id: string
           phone: string | null
+          source: string | null
           updated_at: string
         }
         Insert: {
@@ -51,6 +99,7 @@ export type Database = {
           notes?: string | null
           org_id: string
           phone?: string | null
+          source?: string | null
           updated_at?: string
         }
         Update: {
@@ -70,6 +119,7 @@ export type Database = {
           notes?: string | null
           org_id?: string
           phone?: string | null
+          source?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -78,6 +128,77 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issued_documents: {
+        Row: {
+          amount_cents: number | null
+          client_id: string | null
+          content: Json
+          created_by: string | null
+          id: string
+          issued_at: string
+          kind: string
+          number: number
+          org_id: string
+          quote_id: string | null
+          version: number
+        }
+        Insert: {
+          amount_cents?: number | null
+          client_id?: string | null
+          content: Json
+          created_by?: string | null
+          id?: string
+          issued_at?: string
+          kind: string
+          number: number
+          org_id: string
+          quote_id?: string | null
+          version?: number
+        }
+        Update: {
+          amount_cents?: number | null
+          client_id?: string | null
+          content?: Json
+          created_by?: string | null
+          id?: string
+          issued_at?: string
+          kind?: string
+          number?: number
+          org_id?: string
+          quote_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issued_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issued_documents_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issued_documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issued_documents_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
         ]
@@ -288,6 +409,132 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      quotes: {
+        Row: {
+          approved_at: string | null
+          chosen_level_id: string | null
+          client_id: string | null
+          created_at: string
+          created_by: string | null
+          discount_cents: number
+          id: string
+          items: Json
+          levels: Json
+          notes: string | null
+          number: number
+          org_id: string
+          sent_at: string | null
+          service_address: string | null
+          service_date: string | null
+          status: string
+          updated_at: string
+          valid_until: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          chosen_level_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_cents?: number
+          id?: string
+          items?: Json
+          levels?: Json
+          notes?: string | null
+          number: number
+          org_id: string
+          sent_at?: string | null
+          service_address?: string | null
+          service_date?: string | null
+          status?: string
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          chosen_level_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_cents?: number
+          id?: string
+          items?: Json
+          levels?: Json
+          notes?: string | null
+          number?: number
+          org_id?: string
+          sent_at?: string | null
+          service_address?: string | null
+          service_date?: string | null
+          status?: string
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_levels: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          org_id: string
+          position: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          org_id: string
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_levels_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
