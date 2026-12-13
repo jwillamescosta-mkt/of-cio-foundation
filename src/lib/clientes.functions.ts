@@ -59,12 +59,16 @@ const clienteSchema = z.object({
     .nullable()
     .transform((v) => (v ? v.toUpperCase() : null)),
   notes: texto(2000),
+  source: z
+    .enum(["meta", "google", "indicacao", "prospeccao", "cliente_antigo", "outro"])
+    .nullable()
+    .optional(),
 });
 
 export type ClienteInput = z.input<typeof clienteSchema>;
 
 const colunas =
-  "id, name, phone, email, document_type, document_number, address_zip, address_street, address_number, address_complement, address_district, address_city, address_state, notes, created_at, updated_at";
+  "id, name, phone, email, document_type, document_number, address_zip, address_street, address_number, address_complement, address_district, address_city, address_state, notes, source, created_at, updated_at";
 
 /** Lista os clientes da empresa do usuário, em ordem alfabética, com busca opcional. */
 export const listarClientes = createServerFn({ method: "GET" })
