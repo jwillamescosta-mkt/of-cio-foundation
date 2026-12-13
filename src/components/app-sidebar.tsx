@@ -6,6 +6,7 @@ import {
   Wallet,
   FileText,
   Receipt,
+  Calculator,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const mainItems = [
   { title: "Dinheiro", url: "/dinheiro", icon: Wallet, enabled: true },
   { title: "Orçamentos", url: "/orcamentos", icon: FileText, enabled: false },
   { title: "Recibos", url: "/recibos", icon: Receipt, enabled: false },
+  { title: "Imposto 2027", url: "/calculadora", icon: Calculator, enabled: true },
 ] as const;
 
 const secondaryItems = [
