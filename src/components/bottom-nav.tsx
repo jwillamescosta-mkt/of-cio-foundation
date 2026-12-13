@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, Home, Mic, Users, Wallet, type LucideIcon } from "lucide-react";
+import { FileText, Home, Mic, Users, Wallet, type LucideIcon } from "lucide-react";
 import { DemoComando } from "@/components/demo-comando";
 import {
   Drawer,
@@ -16,7 +16,7 @@ type Destino = { titulo: string; url: string; icone: LucideIcon; coluna: number 
 // A coluna 2 é o microfone
 const destinos: Destino[] = [
   { titulo: "Hoje", url: "/dashboard", icone: Home, coluna: 0 },
-  { titulo: "Agenda", url: "/agenda", icone: CalendarDays, coluna: 1 },
+  { titulo: "Orçamentos", url: "/orcamentos", icone: FileText, coluna: 1 },
   { titulo: "Clientes", url: "/clientes", icone: Users, coluna: 3 },
   { titulo: "Dinheiro", url: "/dinheiro", icone: Wallet, coluna: 4 },
 ];

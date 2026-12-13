@@ -17,6 +17,7 @@ const routeTitles: Record<string, string> = {
   "/dashboard": "Hoje",
   "/agenda": "Agenda",
   "/clientes": "Clientes",
+  "/orcamentos": "Orçamentos",
   "/dinheiro": "Dinheiro",
   "/calculadora": "Imposto 2027",
   "/settings": "Configurações",
