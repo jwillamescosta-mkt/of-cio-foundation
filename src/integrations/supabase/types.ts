@@ -23,10 +23,11 @@ export type Database = {
           name: string
           org_id: string
           position: number
-          prices: Json
+          prices: NonNullable<Json>
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string | null
@@ -35,7 +36,7 @@ export type Database = {
           name: string
           org_id: string
           position?: number
-          prices?: Json
+          prices?: NonNullable<Json>
           unit?: string
           updated_at?: string
         }
@@ -47,7 +48,7 @@ export type Database = {
           name?: string
           org_id?: string
           position?: number
-          prices?: Json
+          prices?: NonNullable<Json>
           unit?: string
           updated_at?: string
         }
@@ -82,6 +83,7 @@ export type Database = {
           source: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_city?: string | null
           address_complement?: string | null
@@ -136,7 +138,7 @@ export type Database = {
         Row: {
           amount_cents: number | null
           client_id: string | null
-          content: Json
+          content: NonNullable<Json>
           created_by: string | null
           id: string
           issued_at: string
@@ -146,10 +148,11 @@ export type Database = {
           quote_id: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number | null
           client_id?: string | null
-          content: Json
+          content: NonNullable<Json>
           created_by?: string | null
           id?: string
           issued_at?: string
@@ -162,7 +165,7 @@ export type Database = {
         Update: {
           amount_cents?: number | null
           client_id?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_by?: string | null
           id?: string
           issued_at?: string
@@ -211,6 +214,7 @@ export type Database = {
           role: Database["public"]["Enums"]["org_member_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -252,7 +256,9 @@ export type Database = {
           address_street: string | null
           address_zip: string | null
           bank_account: string | null
-          bank_account_type: Database["public"]["Enums"]["bank_account_type"] | null
+          bank_account_type:
+            | Database["public"]["Enums"]["bank_account_type"]
+            | null
           bank_agency: string | null
           bank_name: string | null
           created_at: string
@@ -269,6 +275,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_city?: string | null
           address_complement?: string | null
@@ -278,7 +285,9 @@ export type Database = {
           address_street?: string | null
           address_zip?: string | null
           bank_account?: string | null
-          bank_account_type?: Database["public"]["Enums"]["bank_account_type"] | null
+          bank_account_type?:
+            | Database["public"]["Enums"]["bank_account_type"]
+            | null
           bank_agency?: string | null
           bank_name?: string | null
           created_at?: string
@@ -304,7 +313,9 @@ export type Database = {
           address_street?: string | null
           address_zip?: string | null
           bank_account?: string | null
-          bank_account_type?: Database["public"]["Enums"]["bank_account_type"] | null
+          bank_account_type?:
+            | Database["public"]["Enums"]["bank_account_type"]
+            | null
           bank_agency?: string | null
           bank_name?: string | null
           created_at?: string
@@ -352,6 +363,7 @@ export type Database = {
           signature_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_city?: string | null
           address_complement?: string | null
@@ -419,8 +431,8 @@ export type Database = {
           created_by: string | null
           discount_cents: number
           id: string
-          items: Json
-          levels: Json
+          items: NonNullable<Json>
+          levels: NonNullable<Json>
           notes: string | null
           number: number
           org_id: string
@@ -431,6 +443,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           chosen_level_id?: string | null
@@ -439,8 +452,8 @@ export type Database = {
           created_by?: string | null
           discount_cents?: number
           id?: string
-          items?: Json
-          levels?: Json
+          items?: NonNullable<Json>
+          levels?: NonNullable<Json>
           notes?: string | null
           number: number
           org_id: string
@@ -459,8 +472,8 @@ export type Database = {
           created_by?: string | null
           discount_cents?: number
           id?: string
-          items?: Json
-          levels?: Json
+          items?: NonNullable<Json>
+          levels?: NonNullable<Json>
           notes?: string | null
           number?: number
           org_id?: string
@@ -506,6 +519,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -543,6 +557,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
