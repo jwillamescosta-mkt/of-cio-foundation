@@ -346,8 +346,8 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
     const registro = {
       ...campos,
       chosen_level_id: escolhido,
-      levels: campos.levels as unknown as Json,
-      items: campos.items as unknown as Json,
+      levels: campos.levels as unknown as NonNullable<Json>,
+      items: campos.items as unknown as NonNullable<Json>,
     };
 
     if (campos.client_id) {

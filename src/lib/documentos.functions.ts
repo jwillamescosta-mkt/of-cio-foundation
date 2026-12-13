@@ -191,7 +191,7 @@ export const emitirDocumento = createServerFn({ method: "POST" })
           kind: data.kind,
           number: numero,
           version: 1,
-          content: conteudo as unknown as Json,
+          content: conteudo as unknown as NonNullable<Json>,
           amount_cents: valor,
           created_by: userId,
         })
