@@ -1,8 +1,11 @@
 /**
  * Monta os PDFs do orçamento, contrato, recibo e certificado, e compartilha
  * pelo WhatsApp (Web Share no celular; no computador, baixa o arquivo e abre o wa.me).
+ *
+ * Visual: faixa no topo com a cor e o logo da empresa (marca), caixas de informação,
+ * opções do orçamento lado a lado e um certificado com moldura e selo de garantia.
  */
-import { A4, DocumentoPdf, quebrarTexto } from "@/lib/pdf";
+import { A4, DocumentoPdf, quebrarTexto, larguraTexto, type Cor } from "@/lib/pdf";
 import {
   dataBR,
   nomeCurto,
@@ -21,33 +24,41 @@ import {
   type ItemOrcamento,
   type NivelOrcamento,
 } from "@/lib/orcamento";
+import { clarear, iniciais, marcaPadrao, type MarcaPdf } from "@/lib/marca";
 
-const ESQ = 48;
-const DIR = A4.largura - 48;
-const LARGURA = DIR - ESQ;
-const TOPO = 56;
-const FUNDO = A4.altura - 64;
-const CINZA: [number, number, number] = [0.42, 0.42, 0.42];
+const ESQ = 44;
+const DIR = A4.largura - 44;
+const FUNDO = A4.altura - 52;
+const TINTA: Cor = [0.11, 0.12, 0.14];
+const CINZA: Cor = [0.42, 0.43, 0.46];
+const LINHA: Cor = [0.86, 0.87, 0.89];
+const ZEBRA: Cor = [0.965, 0.968, 0.972];
+const BRANCO: Cor = [1, 1, 1];
 
 const numero = (n: number) => String(n).padStart(4, "0");
 
-function documentoEmpresa(e: EmpresaDocumento) {
-  if (!e.document_number) return null;
-  const d = e.document_number.replace(/\D+/g, "");
-  if (d.length === 14)
-    return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
-  if (d.length === 11) return `CPF ${d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}`;
-  return e.document_number;
+type Paleta = { acento: Cor; claro: Cor; suave: Cor; sobre: Cor };
+
+function paleta(m: MarcaPdf): Paleta {
+  return {
+    acento: m.cor,
+    claro: clarear(m.cor, 0.93),
+    suave: clarear(m.cor, 0.82),
+    sobre: clarear(m.cor, 0.78),
+  };
 }
 
-function documentoCliente(c: ClienteDocumento) {
-  if (!c.document_number) return null;
-  const d = c.document_number.replace(/\D+/g, "");
+function formatarDocumento(numeroDoc: string | null) {
+  if (!numeroDoc) return null;
+  const d = numeroDoc.replace(/\D+/g, "");
   if (d.length === 14)
     return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
   if (d.length === 11) return `CPF ${d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}`;
-  return c.document_number;
+  return numeroDoc;
 }
+
+const documentoEmpresa = (e: EmpresaDocumento) => formatarDocumento(e.document_number);
+const documentoCliente = (c: ClienteDocumento) => formatarDocumento(c.document_number);
 
 function telefone(t: string | null | undefined) {
   if (!t) return null;
@@ -65,226 +76,495 @@ function enderecoEmpresa(e: EmpresaDocumento) {
   );
 }
 
+const tipoChavePix: Record<string, string> = {
+  cpf: "CPF",
+  cnpj: "CNPJ",
+  email: "e-mail",
+  phone: "telefone",
+  random: "aleatória",
+};
+
+const qtd = (q: number) => String(q).replace(".", ",");
+
+/** Corta as linhas no máximo indicado, com reticências na última. */
+function limitarLinhas(linhas: string[], maximo: number) {
+  if (linhas.length <= maximo) return { linhas, cortou: false };
+  const parte = linhas.slice(0, maximo);
+  parte[maximo - 1] = parte[maximo - 1].replace(/\s*\S*$/, "") + "…";
+  return { linhas: parte, cortou: true };
+}
+
+type OpcoesParagrafo = {
+  tamanho?: number;
+  negrito?: boolean;
+  italico?: boolean;
+  cor?: Cor;
+  x?: number;
+  largura?: number;
+  entre?: number;
+  centro?: boolean;
+  entrelinha?: number;
+};
+
 /** Escreve de cima para baixo e abre página nova quando o espaço acaba. */
 class Escritor {
   pdf = new DocumentoPdf();
-  y = TOPO;
+  y = 0;
 
-  constructor(private rodape: string) {}
+  constructor(
+    public esq: number,
+    public dir: number,
+    public fundo: number,
+    private aoAbrirPagina: (w: Escritor) => void,
+  ) {}
 
+  get largura() {
+    return this.dir - this.esq;
+  }
+
+  novaPagina() {
+    this.pdf.novaPagina();
+    this.aoAbrirPagina(this);
+  }
+
+  /** Garante espaço; se não couber, vai para a página seguinte. Devolve true se mudou. */
   espaco(altura: number) {
-    if (this.y + altura > FUNDO) {
-      this.pdf.novaPagina();
-      this.y = TOPO;
+    if (this.y + altura > this.fundo) {
+      this.novaPagina();
+      return true;
     }
+    return false;
   }
 
   pular(altura: number) {
     this.y += altura;
   }
 
-  paragrafo(
-    texto: string,
-    o: {
-      tamanho?: number;
-      negrito?: boolean;
-      cinza?: boolean;
-      x?: number;
-      largura?: number;
-      entre?: number;
-    } = {},
-  ) {
+  paragrafo(texto: string, o: OpcoesParagrafo = {}) {
     const tamanho = o.tamanho ?? 10;
-    const x = o.x ?? ESQ;
-    const largura = o.largura ?? DIR - x;
-    const altura = tamanho * 1.45;
+    const x = o.x ?? this.esq;
+    const largura = o.largura ?? this.dir - x;
+    const altura = tamanho * (o.entrelinha ?? 1.45);
     for (const linha of quebrarTexto(texto, tamanho, largura, o.negrito)) {
       this.espaco(altura);
-      this.pdf.texto(x, this.y + tamanho, linha, {
-        tamanho,
-        negrito: o.negrito,
-        cor: o.cinza ? CINZA : undefined,
-      });
+      const opcoes = { tamanho, negrito: o.negrito, italico: o.italico, cor: o.cor ?? TINTA };
+      if (o.centro) this.pdf.textoCentro(x + largura / 2, this.y + tamanho, linha, opcoes);
+      else this.pdf.texto(x, this.y + tamanho, linha, opcoes);
       this.y += altura;
     }
     this.y += o.entre ?? 0;
   }
 
-  titulo(texto: string) {
-    this.espaco(40);
-    this.pular(10);
-    this.pdf.texto(ESQ, this.y + 11, texto, { tamanho: 11, negrito: true });
-    this.y += 18;
-    this.pdf.linha(ESQ, this.y, DIR, this.y);
-    this.y += 8;
-  }
-
-  /** Rótulo à esquerda e valor à direita, na mesma linha. */
-  par(rotulo: string, valor: string, o: { negrito?: boolean; tamanho?: number } = {}) {
-    const tamanho = o.tamanho ?? 10;
-    this.espaco(tamanho * 1.6);
-    this.pdf.texto(ESQ, this.y + tamanho, rotulo, {
-      tamanho,
-      negrito: o.negrito,
-      cor: o.negrito ? undefined : CINZA,
-    });
-    this.pdf.textoDireita(DIR, this.y + tamanho, valor, { tamanho, negrito: o.negrito });
-    this.y += tamanho * 1.6;
-  }
-
-  assinatura(nome: string, detalhe?: string | null, x = ESQ, largura = 230) {
-    this.pdf.linha(x, this.y, x + largura, this.y, 0.6, [0.2, 0.2, 0.2]);
-    this.pdf.texto(x, this.y + 13, nome, { tamanho: 9 });
-    if (detalhe) this.pdf.texto(x, this.y + 25, detalhe, { tamanho: 8, cor: CINZA });
-  }
-
-  gerar(titulo: string) {
+  gerar(titulo: string, rodape: (pdf: DocumentoPdf, pagina: number, total: number) => void) {
     const total = this.pdf.totalPaginas;
-    for (let i = 0; i < total; i++) {
-      this.pdf.naPagina(i, () => {
-        this.pdf.linha(ESQ, A4.altura - 44, DIR, A4.altura - 44);
-        this.pdf.texto(ESQ, A4.altura - 30, this.rodape, { tamanho: 8, cor: CINZA });
-        this.pdf.textoDireita(DIR, A4.altura - 30, `Página ${i + 1} de ${total}`, {
-          tamanho: 8,
-          cor: CINZA,
-        });
-      });
-    }
+    for (let i = 0; i < total; i++) this.pdf.naPagina(i, () => rodape(this.pdf, i + 1, total));
     return this.pdf.gerar(titulo);
   }
 }
 
-function cabecalho(
+// Cabeçalho, rodapé e blocos comuns ------------------------------------------
+
+type Cabecalho = { titulo: string; numero: string; meta: string[] };
+
+function selo(
+  pdf: DocumentoPdf,
+  marca: MarcaPdf,
+  nome: string,
+  x: number,
+  y: number,
+  lado: number,
+) {
+  if (marca.logo) {
+    pdf.retangulo(x, y, lado, lado, BRANCO);
+    pdf.imagemNaCaixa(marca.logo, x + 6, y + 6, lado - 12, lado - 12);
+  } else {
+    pdf.circulo(x + lado / 2, y + lado / 2, lado / 2, { preenchimento: BRANCO });
+    pdf.textoCentro(x + lado / 2, y + lado / 2 + lado * 0.13, iniciais(nome), {
+      tamanho: lado * 0.36,
+      negrito: true,
+      cor: marca.cor,
+    });
+  }
+}
+
+function faixaPrincipal(
   w: Escritor,
   empresa: EmpresaDocumento,
-  titulo: string,
-  linhasDireita: string[],
+  marca: MarcaPdf,
+  p: Paleta,
+  cab: Cabecalho,
 ) {
-  const larguraEsq = LARGURA - 180;
-  const yInicio = w.y;
-  w.paragrafo(empresa.name || "Empresa", { tamanho: 15, negrito: true, largura: larguraEsq });
+  const lado = 60;
+  const topo = 30;
+  const xTexto = ESQ + lado + 16;
+  const larguraDoTexto = DIR - 178 - xTexto;
+  const nome = limitarLinhas(
+    quebrarTexto(empresa.name || "Empresa", 15, larguraDoTexto, true),
+    2,
+  ).linhas;
   const detalhes = [
     empresa.legal_name && empresa.legal_name !== empresa.name ? empresa.legal_name : null,
-    documentoEmpresa(empresa),
-    telefone(empresa.phone),
+    [documentoEmpresa(empresa), telefone(empresa.phone)].filter(Boolean).join("   ") || null,
     enderecoEmpresa(empresa),
-  ].filter(Boolean) as string[];
-  for (const d of detalhes) w.paragrafo(d, { tamanho: 8.5, cinza: true, largura: larguraEsq });
-  const yEsq = w.y;
-
-  let y = yInicio;
-  w.pdf.textoDireita(DIR, y + 13, titulo, { tamanho: 13, negrito: true });
-  y += 20;
-  for (const l of linhasDireita) {
-    w.pdf.textoDireita(DIR, y + 9, l, { tamanho: 9, cor: CINZA });
-    y += 13;
-  }
-  w.y = Math.max(yEsq, y) + 10;
-  w.pdf.linha(ESQ, w.y, DIR, w.y, 0.8, [0.2, 0.2, 0.2]);
-  w.y += 14;
-}
-
-function blocoCliente(w: Escritor, rotulo: string, cliente: ClienteDocumento | null) {
-  w.paragrafo(rotulo, { tamanho: 8.5, cinza: true });
-  if (!cliente) {
-    w.paragrafo("Cliente não informado", { tamanho: 10, entre: 6 });
-    return;
-  }
-  w.paragrafo(cliente.name, { tamanho: 11, negrito: true });
-  const extras = [documentoCliente(cliente), telefone(cliente.phone), cliente.email]
+  ]
     .filter(Boolean)
-    .join("   ");
-  if (extras) w.paragrafo(extras, { tamanho: 9, cinza: true });
-  if (cliente.endereco) w.paragrafo(cliente.endereco, { tamanho: 9, cinza: true });
-  w.pular(6);
+    .flatMap((d) => limitarLinhas(quebrarTexto(d as string, 8, larguraDoTexto), 2).linhas);
+
+  const fimEsquerda = topo + 2 + nome.length * 18 + 4 + detalhes.length * 11;
+  const fimDireita = topo + 50 + cab.meta.length * 12;
+  const altura = Math.max(lado + topo * 2, fimEsquerda + 22, fimDireita + 22);
+
+  w.pdf.retangulo(0, 0, A4.largura, altura, p.acento);
+  selo(w.pdf, marca, empresa.name || "Empresa", ESQ, topo, lado);
+
+  let y = topo + 2;
+  for (const l of nome) {
+    w.pdf.texto(xTexto, y + 15, l, { tamanho: 15, negrito: true, cor: BRANCO });
+    y += 18;
+  }
+  y += 4;
+  for (const l of detalhes) {
+    w.pdf.texto(xTexto, y + 8, l, { tamanho: 8, cor: p.sobre });
+    y += 11;
+  }
+
+  w.pdf.textoDireita(DIR, topo + 22, cab.titulo, { tamanho: 24, negrito: true, cor: BRANCO });
+  w.pdf.textoDireita(DIR, topo + 40, `Nº ${cab.numero}`, {
+    tamanho: 11,
+    negrito: true,
+    cor: p.sobre,
+  });
+  cab.meta.forEach((m, i) =>
+    w.pdf.textoDireita(DIR, topo + 58 + i * 12, m, { tamanho: 8.5, cor: p.sobre }),
+  );
+  w.y = altura + 24;
 }
 
-/** Tabela de peças. Uma coluna de valor por opção oferecida. */
-function tabelaItens(
-  w: Escritor,
-  itens: ItemOrcamento[],
-  niveis: NivelOrcamento[],
-  escolhido: string | null,
-) {
-  const colsValor = niveis.length;
-  const larguraValor = colsValor === 1 ? 110 : colsValor === 2 ? 100 : 88;
-  const xQtd = DIR - colsValor * larguraValor - 44;
-  const larguraNome = xQtd - ESQ - 10;
+function faixaContinuacao(w: Escritor, empresa: EmpresaDocumento, p: Paleta, cab: Cabecalho) {
+  w.pdf.retangulo(0, 0, A4.largura, 42, p.acento);
+  w.pdf.texto(ESQ, 26, empresa.name || "Empresa", { tamanho: 10, negrito: true, cor: BRANCO });
+  w.pdf.textoDireita(DIR, 26, `${cab.titulo} Nº ${cab.numero}`, { tamanho: 9.5, cor: p.sobre });
+  w.y = 42 + 26;
+}
 
-  // Cabeçalho da tabela: nomes das opções podem quebrar em duas linhas
-  const tamCab = 8;
-  const nomesCab = niveis.map((n) =>
-    quebrarTexto(n.name, tamCab, larguraValor - 8, true).slice(0, 3),
-  );
-  const linhasCab = Math.max(1, ...nomesCab.map((l) => l.length));
-  const alturaCab = linhasCab * 10 + 8;
-  w.espaco(alturaCab + 20);
-  w.pdf.retangulo(ESQ, w.y, LARGURA, alturaCab);
-  w.pdf.texto(ESQ + 6, w.y + 13, "Peça", { tamanho: tamCab, negrito: true });
-  w.pdf.textoDireita(xQtd + 34, w.y + 13, "Qtd", { tamanho: tamCab, negrito: true });
-  niveis.forEach((n, i) => {
-    const xDir = DIR - (colsValor - 1 - i) * larguraValor - 6;
-    nomesCab[i].forEach((l, j) =>
-      w.pdf.textoDireita(xDir, w.y + 13 + j * 10, l, {
-        tamanho: tamCab,
-        negrito: true,
-        cor: escolhido && n.id !== escolhido ? CINZA : undefined,
-      }),
-    );
+function abrirDocumento(empresa: EmpresaDocumento, marca: MarcaPdf, cab: Cabecalho) {
+  const p = paleta(marca);
+  const w = new Escritor(ESQ, DIR, FUNDO, (e) => faixaContinuacao(e, empresa, p, cab));
+  faixaPrincipal(w, empresa, marca, p, cab);
+  return { w, p };
+}
+
+function fechar(w: Escritor, empresa: EmpresaDocumento, p: Paleta, cab: Cabecalho) {
+  const titulo = `${cab.titulo} ${cab.numero}`;
+  return w.gerar(titulo, (pdf, pagina, total) => {
+    pdf.retangulo(0, A4.altura - 7, A4.largura, 7, p.acento);
+    pdf.texto(ESQ, A4.altura - 24, `${empresa.name} | ${cab.titulo} Nº ${cab.numero}`, {
+      tamanho: 7.5,
+      cor: CINZA,
+    });
+    pdf.textoDireita(DIR, A4.altura - 24, `Página ${pagina} de ${total}`, {
+      tamanho: 7.5,
+      cor: CINZA,
+    });
   });
-  w.y += alturaCab + 4;
+}
 
-  for (const item of itens) {
-    const linhasNome = quebrarTexto(item.name, 9, larguraNome);
-    const altura = linhasNome.length * 12 + 6;
-    w.espaco(altura);
-    linhasNome.forEach((l, j) => w.pdf.texto(ESQ + 6, w.y + 11 + j * 12, l, { tamanho: 9 }));
-    w.pdf.textoDireita(xQtd + 34, w.y + 11, String(item.qty).replace(".", ","), { tamanho: 9 });
-    niveis.forEach((n, i) => {
-      const xDir = DIR - (colsValor - 1 - i) * larguraValor - 6;
-      const v = precoNoNivel(item, n.id) * item.qty;
-      w.pdf.textoDireita(xDir, w.y + 11, v ? reais(v) : "-", {
-        tamanho: 9,
-        cor: escolhido && n.id !== escolhido ? CINZA : undefined,
+function secao(w: Escritor, p: Paleta, texto: string, reservar = 70) {
+  w.espaco(reservar);
+  w.pular(16);
+  w.pdf.retangulo(w.esq, w.y + 1, 3, 13, p.acento);
+  w.pdf.texto(w.esq + 11, w.y + 12, texto, { tamanho: 12, negrito: true, cor: TINTA });
+  w.y += 24;
+}
+
+type LinhaCaixa = { texto: string; tamanho?: number; negrito?: boolean; cor?: Cor };
+type Caixa = { rotulo: string; linhas: LinhaCaixa[] };
+
+/** Caixas de informação lado a lado, com a mesma altura. */
+function caixas(w: Escritor, p: Paleta, lista: Caixa[]) {
+  const vao = 12;
+  const pad = 13;
+  const largura = (w.largura - vao * (lista.length - 1)) / lista.length;
+  const montadas = lista.map((c) =>
+    c.linhas.flatMap((l) =>
+      quebrarTexto(l.texto, l.tamanho ?? 9, largura - pad * 2 - 3, l.negrito).map((t) => ({
+        ...l,
+        texto: t,
+      })),
+    ),
+  );
+  const alturas = montadas.map(
+    (ls) => pad * 2 + 16 + ls.reduce((s, l) => s + (l.tamanho ?? 9) * 1.45, 0),
+  );
+  const altura = Math.max(...alturas);
+  w.espaco(altura);
+  lista.forEach((c, i) => {
+    const x = w.esq + i * (largura + vao);
+    w.pdf.retangulo(x, w.y, largura, altura, p.claro);
+    w.pdf.retangulo(x, w.y, 3, altura, p.acento);
+    let y = w.y + pad;
+    w.pdf.texto(x + pad + 3, y + 8, c.rotulo, { tamanho: 8, negrito: true, cor: p.acento });
+    y += 16;
+    for (const l of montadas[i]) {
+      const t = l.tamanho ?? 9;
+      w.pdf.texto(x + pad + 3, y + t, l.texto, {
+        tamanho: t,
+        negrito: l.negrito,
+        cor: l.cor ?? TINTA,
       });
+      y += t * 1.45;
+    }
+  });
+  w.y += altura;
+}
+
+function linhasCliente(cliente: ClienteDocumento | null): LinhaCaixa[] {
+  if (!cliente) return [{ texto: "Cliente não informado", tamanho: 10 }];
+  return [
+    { texto: cliente.name, tamanho: 11.5, negrito: true },
+    ...[documentoCliente(cliente), telefone(cliente.phone), cliente.email]
+      .filter(Boolean)
+      .map((t) => ({ texto: t as string, cor: CINZA })),
+    ...(cliente.endereco ? [{ texto: cliente.endereco, cor: CINZA }] : []),
+  ];
+}
+
+type Campo = { rotulo: string; valor: string; destaque?: boolean; largo?: boolean };
+
+/** Grade de campos (rótulo em cima, valor embaixo), em colunas. */
+function grade(w: Escritor, p: Paleta, campos: Campo[], colunas = 3) {
+  const linhas: Campo[][] = [];
+  let atual: Campo[] = [];
+  for (const c of campos) {
+    if (c.largo) {
+      if (atual.length) linhas.push(atual);
+      linhas.push([c]);
+      atual = [];
+      continue;
+    }
+    atual.push(c);
+    if (atual.length === colunas) {
+      linhas.push(atual);
+      atual = [];
+    }
+  }
+  if (atual.length) linhas.push(atual);
+
+  const larguraCol = w.largura / colunas;
+  for (const linha of linhas) {
+    const montada = linha.map((c) => {
+      const largura = (c.largo ? w.largura : larguraCol) - 14;
+      const tamanho = c.destaque ? 14 : 10.5;
+      return {
+        c,
+        tamanho,
+        textos: quebrarTexto(c.valor, tamanho, largura, true),
+      };
+    });
+    const altura = 12 + 14 + Math.max(...montada.map((m) => m.textos.length * m.tamanho * 1.3)) + 6;
+    w.espaco(altura);
+    w.pdf.linha(w.esq, w.y, w.dir, w.y, 0.6, LINHA);
+    montada.forEach((m, i) => {
+      const x = w.esq + i * larguraCol;
+      w.pdf.texto(x, w.y + 18, m.c.rotulo, { tamanho: 8, cor: CINZA });
+      m.textos.forEach((t, j) =>
+        w.pdf.texto(x, w.y + 22 + m.tamanho + j * m.tamanho * 1.3, t, {
+          tamanho: m.tamanho,
+          negrito: true,
+          cor: m.c.destaque ? p.acento : TINTA,
+        }),
+      );
     });
     w.y += altura;
-    w.pdf.linha(ESQ, w.y - 2, DIR, w.y - 2, 0.3, [0.85, 0.85, 0.85]);
   }
-  return { larguraValor, colsValor };
+  w.pdf.linha(w.esq, w.y, w.dir, w.y, 0.6, LINHA);
 }
 
-function totaisPorNivel(
+function assinaturaEm(
   w: Escritor,
+  x: number,
+  largura: number,
+  nome: string,
+  papel: string | null,
+  imagem: MarcaPdf["assinatura"],
+) {
+  if (imagem) w.pdf.imagemNaCaixa(imagem, x + 10, w.y - 50, largura - 20, 46);
+  w.pdf.linha(x, w.y, x + largura, w.y, 0.7, TINTA);
+  w.pdf.texto(x, w.y + 14, nome, { tamanho: 9.5, negrito: true, cor: TINTA });
+  if (papel) w.pdf.texto(x, w.y + 26, papel, { tamanho: 8, cor: CINZA });
+}
+
+function linhaLocalData(empresa: EmpresaDocumento, iso: string) {
+  const cidade = [empresa.address_city, empresa.address_state].filter(Boolean).join("/");
+  return cidade ? `${cidade}, ${dataBR(iso)}.` : `${dataBR(iso)}.`;
+}
+
+// Orçamento -------------------------------------------------------------------
+
+/** Cartões das opções, lado a lado. Devolve true se alguma descrição foi cortada. */
+function cartoesOpcoes(
+  w: Escritor,
+  p: Paleta,
   itens: ItemOrcamento[],
   niveis: NivelOrcamento[],
   desconto: number,
   escolhido: string | null,
-  larguraValor: number,
 ) {
-  const linhas: [string, (n: NivelOrcamento) => string, boolean][] = [];
-  if (desconto > 0) {
-    linhas.push(["Subtotal", (n) => reais(subtotalNivel(itens, n.id)), false]);
-    linhas.push([
-      "Desconto",
-      (n) => `- ${reais(Math.min(desconto, subtotalNivel(itens, n.id)))}`,
-      false,
-    ]);
-  }
-  linhas.push(["Total", (n) => reais(totalNivel(itens, n.id, desconto)), true]);
-  for (const [rotulo, valor, negrito] of linhas) {
-    w.espaco(16);
-    w.pdf.texto(ESQ + 6, w.y + 11, rotulo, { tamanho: negrito ? 10 : 9, negrito });
-    niveis.forEach((n, i) => {
-      const xDir = DIR - (niveis.length - 1 - i) * larguraValor - 6;
-      w.pdf.textoDireita(xDir, w.y + 11, valor(n), {
-        tamanho: negrito ? 10 : 9,
-        negrito,
-        cor: escolhido && n.id !== escolhido ? CINZA : undefined,
+  const vao = 12;
+  const pad = 14;
+  const n = niveis.length;
+  const largura = (w.largura - vao * (n - 1)) / n;
+  const util = largura - pad * 2;
+  const tamTotal = n >= 3 ? 19 : 22;
+  let cortou = false;
+
+  const montados = niveis.map((nv) => {
+    const marcada = escolhido === nv.id;
+    const larguraSelo = marcada ? larguraTexto("Escolhida", 7.5, true) + 14 : 0;
+    const nome = limitarLinhas(quebrarTexto(nv.name, 12, util, true), 3).linhas;
+    const desc = limitarLinhas(
+      nv.description ? quebrarTexto(nv.description, 8.5, util) : [],
+      n === 1 ? 4 : 7,
+    );
+    if (desc.cortou) cortou = true;
+    const subtotal = subtotalNivel(itens, nv.id);
+    const total = totalNivel(itens, nv.id, desconto);
+    let tam = tamTotal;
+    while (tam > 12 && larguraTexto(reais(total), tam, true) > util) tam -= 1;
+    return { nv, marcada, larguraSelo, nome, desc: desc.linhas, subtotal, total, tam };
+  });
+
+  const alturaTopo = Math.max(
+    ...montados.map(
+      (m) =>
+        (m.marcada ? 22 : 0) + m.nome.length * 15 + (m.desc.length ? 6 + m.desc.length * 12 : 0),
+    ),
+  );
+  const alturaBase = 16 + (desconto > 0 ? 24 : 0) + 12 + tamTotal + 4;
+  const altura = 4 + pad + alturaTopo + alturaBase + pad;
+  w.espaco(altura);
+
+  montados.forEach((m, i) => {
+    const x = w.esq + i * (largura + vao);
+    const outraEscolhida = escolhido !== null && !m.marcada;
+    const corTexto = m.marcada ? BRANCO : TINTA;
+    const corApoio = m.marcada ? p.sobre : CINZA;
+    if (m.marcada) {
+      w.pdf.retangulo(x, w.y, largura, altura, p.acento);
+    } else {
+      w.pdf.retangulo(x, w.y, largura, altura, BRANCO);
+      w.pdf.moldura(x, w.y, largura, altura, 0.8, LINHA);
+      w.pdf.retangulo(x, w.y, largura, 4, outraEscolhida ? LINHA : p.acento);
+    }
+    let y = w.y + 4 + pad;
+    if (m.marcada) {
+      w.pdf.retangulo(x + pad, y - 2, m.larguraSelo, 15, BRANCO);
+      w.pdf.textoCentro(x + pad + m.larguraSelo / 2, y + 8.5, "Escolhida", {
+        tamanho: 7.5,
+        negrito: true,
+        cor: p.acento,
+      });
+      y += 22;
+    }
+    for (const l of m.nome) {
+      w.pdf.texto(x + pad, y + 12, l, { tamanho: 12, negrito: true, cor: corTexto });
+      y += 15;
+    }
+    if (m.desc.length) y += 6;
+    for (const l of m.desc) {
+      w.pdf.texto(x + pad, y + 8.5, l, { tamanho: 8.5, cor: corApoio });
+      y += 12;
+    }
+
+    // Base do cartão, alinhada embaixo
+    let yb = w.y + altura - pad - alturaBase;
+    w.pdf.linha(x + pad, yb + 6, x + largura - pad, yb + 6, 0.6, m.marcada ? p.sobre : LINHA);
+    yb += 16;
+    const alinhar = (texto: string, yy: number, o: Parameters<DocumentoPdf["texto"]>[3]) =>
+      n === 1
+        ? w.pdf.textoDireita(x + largura - pad, yy, texto, o)
+        : w.pdf.texto(x + pad, yy, texto, o);
+    if (desconto > 0) {
+      alinhar(`Subtotal ${reais(m.subtotal)}`, yb + 8, { tamanho: 8, cor: corApoio });
+      alinhar(`Desconto - ${reais(Math.min(desconto, m.subtotal))}`, yb + 20, {
+        tamanho: 8,
+        cor: corApoio,
+      });
+      yb += 24;
+    }
+    alinhar("Total", yb + 8, { tamanho: 8, cor: corApoio });
+    alinhar(reais(m.total), yb + 12 + m.tam, {
+      tamanho: m.tam,
+      negrito: true,
+      cor: m.marcada ? BRANCO : outraEscolhida ? CINZA : p.acento,
+    });
+  });
+  w.y += altura;
+  return cortou;
+}
+
+/** Tabela de peças com uma coluna de valor por opção. Repete o cabeçalho ao mudar de página. */
+function tabelaItens(
+  w: Escritor,
+  p: Paleta,
+  itens: ItemOrcamento[],
+  niveis: NivelOrcamento[],
+  escolhido: string | null,
+) {
+  const cols = niveis.length;
+  const larguraValor = cols === 1 ? 110 : cols === 2 ? 96 : 84;
+  const xQtd = w.dir - cols * larguraValor - 40;
+  const larguraNome = xQtd - w.esq - 14;
+  const xValor = (i: number) => w.dir - (cols - 1 - i) * larguraValor - 8;
+  const corValor = (id: string) => (escolhido && id !== escolhido ? CINZA : TINTA);
+  const negritoValor = (id: string) => escolhido === id;
+
+  const nomesCab = niveis.map(
+    (nv) => limitarLinhas(quebrarTexto(nv.name, 8, larguraValor - 10, true), 2).linhas,
+  );
+  const alturaCab = Math.max(1, ...nomesCab.map((l) => l.length)) * 10 + 12;
+  const cabecalho = () => {
+    w.pdf.retangulo(w.esq, w.y, w.largura, alturaCab, p.acento);
+    const yt = w.y + 14;
+    w.pdf.texto(w.esq + 8, yt, "Peça", { tamanho: 8, negrito: true, cor: BRANCO });
+    w.pdf.textoDireita(xQtd + 30, yt, "Qtd", { tamanho: 8, negrito: true, cor: BRANCO });
+    niveis.forEach((_, i) =>
+      nomesCab[i].forEach((l, j) =>
+        w.pdf.textoDireita(xValor(i), yt + j * 10, l, {
+          tamanho: 8,
+          negrito: true,
+          cor: BRANCO,
+        }),
+      ),
+    );
+    w.y += alturaCab;
+  };
+
+  w.espaco(alturaCab + 26);
+  cabecalho();
+  itens.forEach((item, k) => {
+    const nomes = quebrarTexto(item.name, 9, larguraNome);
+    const altura = nomes.length * 12 + 8;
+    if (w.espaco(altura)) cabecalho();
+    if (k % 2 === 1) w.pdf.retangulo(w.esq, w.y, w.largura, altura, ZEBRA);
+    nomes.forEach((l, j) =>
+      w.pdf.texto(w.esq + 8, w.y + 13 + j * 12, l, { tamanho: 9, cor: TINTA }),
+    );
+    w.pdf.textoDireita(xQtd + 30, w.y + 13, qtd(item.qty), { tamanho: 9, cor: TINTA });
+    niveis.forEach((nv, i) => {
+      const v = precoNoNivel(item, nv.id) * item.qty;
+      w.pdf.textoDireita(xValor(i), w.y + 13, v ? reais(v) : "-", {
+        tamanho: 9,
+        negrito: negritoValor(nv.id),
+        cor: corValor(nv.id),
       });
     });
-    w.y += 16;
-  }
+    w.y += altura;
+  });
+
+  // Os totais de cada opção ficam nos cartões, acima da tabela
+  w.pdf.linha(w.esq, w.y, w.dir, w.y, 0.8, p.acento);
+  w.y += 2;
 }
 
 export type OrcamentoParaPdf = {
@@ -300,72 +580,95 @@ export type OrcamentoParaPdf = {
   notes: string | null;
 };
 
-/** PDF do orçamento para mandar ao cliente. Mostra as opções lado a lado (até três por tabela). */
+/** PDF do orçamento para mandar ao cliente. Mostra as opções lado a lado (até três por linha). */
 export function pdfOrcamento(
   empresa: EmpresaDocumento,
   cliente: ClienteDocumento | null,
   o: OrcamentoParaPdf,
+  marca: MarcaPdf = marcaPadrao,
 ) {
-  const w = new Escritor(`${empresa.name} | Orçamento ${numero(o.number)}`);
-  cabecalho(w, empresa, `Orçamento ${numero(o.number)}`, [
-    `Emitido em ${dataBR(o.created_at)}`,
-    ...(o.valid_until ? [`Válido até ${dataBR(o.valid_until)}`] : []),
+  const cab: Cabecalho = {
+    titulo: "Orçamento",
+    numero: numero(o.number),
+    meta: [
+      `Emitido em ${dataBR(o.created_at)}`,
+      ...(o.valid_until ? [`Válido até ${dataBR(o.valid_until)}`] : []),
+    ],
+  };
+  const { w, p } = abrirDocumento(empresa, marca, cab);
+
+  const servico: LinhaCaixa[] = [
+    ...(o.service_date
+      ? [{ texto: `Data prevista: ${dataBR(o.service_date)}`, negrito: true }]
+      : []),
+    ...(o.service_address && o.service_address !== cliente?.endereco
+      ? [{ texto: `Local: ${o.service_address}`, cor: CINZA }]
+      : o.service_address
+        ? [{ texto: "No endereço do cliente", cor: CINZA }]
+        : []),
+    ...(o.valid_until ? [{ texto: `Proposta válida até ${dataBR(o.valid_until)}` }] : []),
+  ];
+  caixas(w, p, [
+    { rotulo: "Para", linhas: linhasCliente(cliente) },
+    ...(servico.length ? [{ rotulo: "Serviço", linhas: servico }] : []),
   ]);
-  blocoCliente(w, "Para", cliente);
 
-  if (o.service_address || o.service_date) {
-    const partes = [
-      o.service_address ? `Local: ${o.service_address}` : null,
-      o.service_date ? `Data prevista: ${dataBR(o.service_date)}` : null,
-    ].filter(Boolean) as string[];
-    for (const p of partes) w.paragrafo(p, { tamanho: 9.5 });
-    w.pular(4);
+  const varias = o.levels.length > 1;
+  secao(w, p, varias ? "Opções de serviço" : "Valor do serviço", 160);
+  if (varias && !o.chosen_level_id) {
+    w.paragrafo("Compare as opções e escolha a que faz mais sentido para você.", {
+      tamanho: 9.5,
+      cor: CINZA,
+      entre: 8,
+    });
+  }
+  let cortou = false;
+  for (let i = 0; i < o.levels.length; i += 3) {
+    if (i > 0) w.pular(12);
+    if (cartoesOpcoes(w, p, o.items, o.levels.slice(i, i + 3), o.discount_cents, o.chosen_level_id))
+      cortou = true;
   }
 
-  // Opções em grupos de três para caber na página
-  const grupos: NivelOrcamento[][] = [];
-  for (let i = 0; i < o.levels.length; i += 3) grupos.push(o.levels.slice(i, i + 3));
-  w.titulo(o.levels.length > 1 ? "Peças e opções de serviço" : "Peças e serviço");
-  grupos.forEach((grupo, gi) => {
-    if (gi > 0) w.pular(14);
-    const { larguraValor } = tabelaItens(w, o.items, grupo, o.chosen_level_id);
-    w.pular(2);
-    totaisPorNivel(w, o.items, grupo, o.discount_cents, o.chosen_level_id, larguraValor);
-  });
+  secao(w, p, o.discount_cents > 0 ? "Peças e valores, antes do desconto" : "Peças e valores", 110);
+  for (let i = 0; i < o.levels.length; i += 3) {
+    if (i > 0) w.pular(14);
+    tabelaItens(w, p, o.items, o.levels.slice(i, i + 3), o.chosen_level_id);
+  }
 
-  const comDescricao = o.levels.filter((n) => n.description);
-  if (comDescricao.length) {
-    w.titulo(o.levels.length > 1 ? "O que cada opção inclui" : "O que o serviço inclui");
-    for (const n of comDescricao) {
-      w.paragrafo(n.name, { tamanho: 9.5, negrito: true });
-      w.paragrafo(n.description!, { tamanho: 9.5, cinza: true, entre: 5 });
+  if (cortou) {
+    secao(w, p, varias ? "O que cada opção inclui" : "O que o serviço inclui");
+    for (const nv of o.levels.filter((l) => l.description)) {
+      w.paragrafo(nv.name, { tamanho: 10, negrito: true });
+      w.paragrafo(nv.description!, { tamanho: 9.5, cor: CINZA, entre: 6 });
     }
   }
 
-  if (o.chosen_level_id) {
-    const n = o.levels.find((l) => l.id === o.chosen_level_id);
-    if (n) {
-      w.pular(8);
-      w.paragrafo(
-        `Opção escolhida: ${n.name}, total de ${reais(totalNivel(o.items, n.id, o.discount_cents))}.`,
-        {
-          tamanho: 10,
-          negrito: true,
-        },
-      );
-    }
-  }
-
-  if (o.notes) {
-    w.titulo("Observações");
-    w.paragrafo(o.notes, { tamanho: 9.5 });
-  }
-
+  const finais: Caixa[] = [];
+  if (o.notes) finais.push({ rotulo: "Observações", linhas: [{ texto: o.notes, tamanho: 9 }] });
   if (empresa.pix_key) {
-    w.pular(10);
-    w.paragrafo(`Pix: ${empresa.pix_key}`, { tamanho: 9.5 });
+    const tipo = empresa.pix_key_type ? tipoChavePix[empresa.pix_key_type] : null;
+    finais.push({
+      rotulo: "Pagamento por Pix",
+      linhas: [
+        { texto: `Chave${tipo ? ` (${tipo})` : ""}`, tamanho: 8.5, cor: CINZA },
+        { texto: empresa.pix_key, tamanho: 11, negrito: true },
+      ],
+    });
   }
-  return w.gerar(`Orçamento ${numero(o.number)}`);
+  if (finais.length) {
+    w.pular(18);
+    caixas(w, p, finais);
+  }
+
+  w.pular(16);
+  const fecho = o.chosen_level_id
+    ? "Obrigado pela confiança. Qualquer dúvida, é só responder esta mensagem."
+    : varias
+      ? "Para aprovar, responda esta mensagem com a opção escolhida."
+      : "Para aprovar, é só responder esta mensagem.";
+  w.paragrafo(fecho, { tamanho: 9.5, cor: CINZA });
+
+  return fechar(w, empresa, p, cab);
 }
 
 /** Valor em reais por extenso, para o recibo. */
@@ -452,142 +755,422 @@ export function porExtenso(centavos: number) {
   return partes.length ? partes.join(" e ") : "zero real";
 }
 
-function linhaLocalData(empresa: EmpresaDocumento, iso: string) {
-  const cidade = [empresa.address_city, empresa.address_state].filter(Boolean).join("/");
-  return cidade ? `${cidade}, ${dataBR(iso)}.` : `${dataBR(iso)}.`;
+// Contrato, recibo e certificado ---------------------------------------------
+
+/** Linhas de peça com valor à direita, e o total. */
+function listaServico(w: Escritor, p: Paleta, d: ConteudoDocumento) {
+  const { orcamento } = d;
+  orcamento.itens.forEach((l, k) => {
+    const nomes = quebrarTexto(`${qtd(l.qty)} x ${l.name}`, 9.5, w.largura - 130);
+    const altura = nomes.length * 13 + 9;
+    w.espaco(altura);
+    if (k % 2 === 1) w.pdf.retangulo(w.esq, w.y, w.largura, altura, ZEBRA);
+    nomes.forEach((t, j) =>
+      w.pdf.texto(w.esq + 8, w.y + 14 + j * 13, t, { tamanho: 9.5, cor: TINTA }),
+    );
+    w.pdf.textoDireita(w.dir - 8, w.y + 14, reais(l.total_cents), { tamanho: 9.5, cor: TINTA });
+    w.y += altura;
+  });
+  const linhas: [string, string, boolean][] = [];
+  if (orcamento.discount_cents > 0) {
+    linhas.push(["Subtotal", reais(orcamento.subtotal_cents), false]);
+    linhas.push(["Desconto", `- ${reais(orcamento.discount_cents)}`, false]);
+  }
+  linhas.push(["Total do serviço", reais(orcamento.total_cents), true]);
+  const altura = linhas.length * 20 + 4;
+  w.espaco(altura);
+  w.pdf.retangulo(w.esq, w.y, w.largura, altura, p.claro);
+  w.y += 2;
+  for (const [rotulo, valor, final] of linhas) {
+    w.pdf.texto(w.esq + 8, w.y + 13, rotulo, { tamanho: final ? 10 : 9, negrito: final });
+    w.pdf.textoDireita(w.dir - 8, w.y + 13, valor, {
+      tamanho: final ? 11 : 9,
+      negrito: final,
+      cor: final ? p.acento : TINTA,
+    });
+    w.y += 20;
+  }
+  w.y += 2;
+}
+
+function contrato(
+  d: Extract<ConteudoDocumento, { kind: "contrato" }>,
+  marca: MarcaPdf,
+  cab: Cabecalho,
+) {
+  const { empresa, cliente, orcamento } = d;
+  const c = d.campos;
+  const emitido = d.issued_at.slice(0, 10);
+  const { w, p } = abrirDocumento(empresa, marca, cab);
+
+  w.paragrafo(nomeDocumento.contrato, { tamanho: 18, negrito: true, entre: 2 });
+  if (orcamento.nivel) w.paragrafo(orcamento.nivel.name, { tamanho: 10.5, cor: CINZA, entre: 4 });
+  w.pular(12);
+
+  caixas(w, p, [
+    {
+      rotulo: "Contratada",
+      linhas: [
+        { texto: empresa.legal_name || empresa.name, tamanho: 11.5, negrito: true },
+        ...[documentoEmpresa(empresa), telefone(empresa.phone), enderecoEmpresa(empresa)]
+          .filter(Boolean)
+          .map((t) => ({ texto: t as string, cor: CINZA })),
+      ],
+    },
+    { rotulo: "Contratante", linhas: linhasCliente(cliente) },
+  ]);
+
+  secao(w, p, "Serviço contratado", 110);
+  if (orcamento.nivel?.description)
+    w.paragrafo(orcamento.nivel.description, { tamanho: 9.5, cor: CINZA, entre: 8 });
+  listaServico(w, p, d);
+
+  secao(w, p, "Pagamento e data", 120);
+  grade(w, p, [
+    { rotulo: "Valor total", valor: reais(c.valor_cents), destaque: true },
+    ...(c.sinal_cents > 0
+      ? [
+          { rotulo: "Sinal para reservar a data", valor: reais(c.sinal_cents) },
+          { rotulo: "Restante na conclusão", valor: reais(c.valor_cents - c.sinal_cents) },
+        ]
+      : []),
+    { rotulo: "Forma de pagamento", valor: c.forma_pagamento },
+    { rotulo: "Data do serviço", valor: c.data_servico ? dataBR(c.data_servico) : "A combinar" },
+    { rotulo: "Garantia", valor: `${c.garantia_dias} dias` },
+    ...(orcamento.service_address
+      ? [{ rotulo: "Local do serviço", valor: orcamento.service_address, largo: true }]
+      : []),
+  ]);
+
+  secao(w, p, "Cláusulas", 90);
+  c.clausulas.forEach((cl, i) => {
+    const partes = cl.match(/^([^:]{2,40}):\s*([\s\S]*)$/);
+    const tituloClausula = partes ? partes[1] : null;
+    const corpo = partes ? partes[2].charAt(0).toUpperCase() + partes[2].slice(1) : cl;
+    const x = w.esq + 26;
+    const linhasCorpo = quebrarTexto(corpo, 9.5, w.dir - x);
+    const altura = (tituloClausula ? 16 : 0) + linhasCorpo.length * 13.5 + 10;
+    w.espaco(Math.min(altura, 80));
+    w.pdf.circulo(w.esq + 9, w.y + 8, 9, { preenchimento: p.claro });
+    w.pdf.textoCentro(w.esq + 9, w.y + 11.5, String(i + 1), {
+      tamanho: 9,
+      negrito: true,
+      cor: p.acento,
+    });
+    if (tituloClausula) {
+      w.pdf.texto(x, w.y + 12, tituloClausula, { tamanho: 10, negrito: true, cor: TINTA });
+      w.y += 16;
+    }
+    w.paragrafo(corpo, { tamanho: 9.5, x, entrelinha: 1.42, entre: 10 });
+  });
+
+  w.espaco(150);
+  w.pular(16);
+  w.paragrafo(linhaLocalData(empresa, emitido), { tamanho: 9.5 });
+  w.pular(70);
+  const larguraAss = (w.largura - 40) / 2;
+  assinaturaEm(
+    w,
+    w.esq,
+    larguraAss,
+    empresa.legal_name || empresa.name,
+    ["Contratada", documentoEmpresa(empresa)].filter(Boolean).join(", "),
+    marca.assinatura,
+  );
+  assinaturaEm(
+    w,
+    w.dir - larguraAss,
+    larguraAss,
+    cliente?.name ?? "Cliente",
+    ["Contratante", cliente ? documentoCliente(cliente) : null].filter(Boolean).join(", "),
+    null,
+  );
+  w.pular(36);
+  return fechar(w, empresa, p, cab);
+}
+
+function recibo(
+  d: Extract<ConteudoDocumento, { kind: "recibo" }>,
+  marca: MarcaPdf,
+  cab: Cabecalho,
+) {
+  const { empresa, cliente, orcamento } = d;
+  const c = d.campos;
+  const emitido = d.issued_at.slice(0, 10);
+  const { w, p } = abrirDocumento(empresa, marca, cab);
+
+  // Valor em destaque
+  const extenso = quebrarTexto(`(${porExtenso(c.valor_cents)})`, 10, w.largura - 50);
+  const altura = 22 + 14 + 36 + extenso.length * 14 + 18;
+  w.espaco(altura);
+  w.pdf.retangulo(w.esq, w.y, w.largura, altura, p.claro);
+  w.pdf.retangulo(w.esq, w.y, 5, altura, p.acento);
+  w.pdf.texto(w.esq + 24, w.y + 30, "Valor recebido", {
+    tamanho: 9,
+    negrito: true,
+    cor: p.acento,
+  });
+  w.pdf.texto(w.esq + 24, w.y + 66, reais(c.valor_cents), {
+    tamanho: 32,
+    negrito: true,
+    cor: TINTA,
+  });
+  extenso.forEach((l, j) =>
+    w.pdf.texto(w.esq + 24, w.y + 88 + j * 14, l, { tamanho: 10, italico: true, cor: CINZA }),
+  );
+  w.y += altura + 22;
+
+  const pagador = cliente
+    ? [cliente.name, documentoCliente(cliente)].filter(Boolean).join(", ")
+    : "cliente não identificado";
+  w.paragrafo(
+    `Recebemos de ${pagador}, a quantia de ${reais(c.valor_cents)} (${porExtenso(c.valor_cents)}), referente a ${c.referente}.`,
+    { tamanho: 11.5, entrelinha: 1.55, entre: 16 },
+  );
+
+  grade(w, p, [
+    { rotulo: "Forma de pagamento", valor: c.forma_pagamento },
+    { rotulo: "Data do pagamento", valor: dataBR(c.data_pagamento) },
+    { rotulo: "Valor total do serviço", valor: reais(orcamento.total_cents) },
+    ...(orcamento.service_address
+      ? [{ rotulo: "Local do serviço", valor: orcamento.service_address, largo: true }]
+      : []),
+  ]);
+
+  w.pular(18);
+  w.paragrafo("Para clareza, firmamos o presente recibo.", { tamanho: 10 });
+  w.espaco(150);
+  w.pular(10);
+  w.paragrafo(linhaLocalData(empresa, emitido), { tamanho: 9.5 });
+  w.pular(68);
+  assinaturaEm(
+    w,
+    w.esq,
+    250,
+    empresa.legal_name || empresa.name,
+    documentoEmpresa(empresa),
+    marca.assinatura,
+  );
+  w.pular(56);
+  w.espaco(30);
+  w.pdf.retangulo(w.esq, w.y, w.largura, 26, ZEBRA);
+  w.pdf.texto(w.esq + 12, w.y + 16.5, textoNotaFiscal, { tamanho: 8.5, cor: CINZA });
+  w.y += 26;
+  return fechar(w, empresa, p, cab);
+}
+
+// Certificado: moldura em todas as páginas, conteúdo centrado.
+const C_ESQ = 66;
+const C_DIR = A4.largura - 66;
+const C_TOPO = 62;
+const C_FUNDO = A4.altura - 74;
+
+function molduraCertificado(pdf: DocumentoPdf, p: Paleta) {
+  const f = 20;
+  const g = 28;
+  pdf.moldura(f, f, A4.largura - f * 2, A4.altura - f * 2, 2.5, p.acento);
+  pdf.moldura(g, g, A4.largura - g * 2, A4.altura - g * 2, 0.6, p.acento);
+  for (const [x, y] of [
+    [g, g],
+    [A4.largura - g, g],
+    [g, A4.altura - g],
+    [A4.largura - g, A4.altura - g],
+  ])
+    pdf.retangulo(x - 4, y - 4, 8, 8, p.acento);
+}
+
+function certificado(
+  d: Extract<ConteudoDocumento, { kind: "certificado" }>,
+  marca: MarcaPdf,
+  cab: Cabecalho,
+) {
+  const { empresa, cliente, orcamento } = d;
+  const c = d.campos;
+  const emitido = d.issued_at.slice(0, 10);
+  const p = paleta(marca);
+  const w = new Escritor(C_ESQ, C_DIR, C_FUNDO, (e) => {
+    molduraCertificado(e.pdf, p);
+    e.y = C_TOPO;
+  });
+  molduraCertificado(w.pdf, p);
+  const centro = A4.largura / 2;
+  w.y = 50;
+
+  // Marca da empresa
+  if (marca.logo) {
+    w.pdf.imagemNaCaixa(marca.logo, centro - 70, w.y, 140, 54);
+  } else {
+    w.pdf.circulo(centro, w.y + 27, 27, { preenchimento: p.acento });
+    w.pdf.textoCentro(centro, w.y + 35, iniciais(empresa.name || "Empresa"), {
+      tamanho: 20,
+      negrito: true,
+      cor: BRANCO,
+    });
+  }
+  w.y += 64;
+  w.paragrafo(empresa.name || "Empresa", {
+    tamanho: 10.5,
+    negrito: true,
+    cor: p.acento,
+    centro: true,
+  });
+  const docEmp = documentoEmpresa(empresa);
+  if (docEmp) w.paragrafo(docEmp, { tamanho: 8, cor: CINZA, centro: true });
+  w.pular(10);
+
+  // Título
+  w.pdf.textoCentro(centro, w.y + 40, "Certificado", { tamanho: 44, negrito: true, cor: TINTA });
+  w.y += 52;
+  w.pdf.textoCentro(centro, w.y + 13, "de serviço realizado", { tamanho: 13, cor: CINZA });
+  w.y += 26;
+  w.pdf.retangulo(centro - 26, w.y, 52, 2.5, p.acento);
+  w.y += 22;
+
+  // Para quem e o quê
+  const servico = orcamento.nivel ? orcamento.nivel.name.toLowerCase() : "higienização";
+  w.paragrafo(`Certificamos que o serviço de ${servico} foi realizado para`, {
+    tamanho: 11,
+    cor: CINZA,
+    centro: true,
+    entre: 6,
+  });
+  w.paragrafo(cliente ? cliente.name : "o cliente", {
+    tamanho: 24,
+    negrito: true,
+    centro: true,
+    entrelinha: 1.25,
+    entre: 6,
+  });
+  w.paragrafo(
+    `em ${dataBR(c.data_servico)}${orcamento.service_address ? `, no endereço ${orcamento.service_address}` : ""}.`,
+    { tamanho: 11, cor: CINZA, centro: true },
+  );
+  w.pular(16);
+
+  // Peças atendidas
+  const pecas = orcamento.itens.map((l) => `${qtd(l.qty)} x ${l.name}`);
+  const duas = pecas.length > 3;
+  const larguraCol = duas ? (w.largura - 40) / 2 : w.largura - 40;
+  const colunas = duas
+    ? [pecas.slice(0, Math.ceil(pecas.length / 2)), pecas.slice(Math.ceil(pecas.length / 2))]
+    : [pecas];
+  const montadas = colunas.map((col) => col.flatMap((t) => quebrarTexto(t, 10, larguraCol - 10)));
+  const alturaPecas = 18 + 16 + Math.max(...montadas.map((m) => m.length)) * 15 + 14;
+  w.espaco(alturaPecas);
+  w.pdf.retangulo(w.esq, w.y, w.largura, alturaPecas, p.claro);
+  w.pdf.textoCentro(centro, w.y + 24, "Peças atendidas", {
+    tamanho: 8.5,
+    negrito: true,
+    cor: p.acento,
+  });
+  montadas.forEach((m, i) => {
+    const x = w.esq + 20 + i * larguraCol;
+    m.forEach((t, j) => {
+      const yy = w.y + 46 + j * 15;
+      if (duas) w.pdf.texto(x, yy, t, { tamanho: 10, cor: TINTA });
+      else w.pdf.textoCentro(centro, yy, t, { tamanho: 10, cor: TINTA });
+    });
+  });
+  w.y += alturaPecas + 14;
+
+  // Garantia
+  if (c.garantia_dias > 0 || c.retorno_sugerido) {
+    const altura = 100;
+    w.espaco(altura);
+    const raio = 48;
+    const temSelo = c.garantia_dias > 0;
+    const xSelo = centro - 120;
+    const cy = w.y + altura / 2;
+    if (temSelo) {
+      w.pdf.circulo(xSelo, cy, raio, { preenchimento: p.acento });
+      w.pdf.circulo(xSelo, cy, raio - 5, { contorno: p.sobre, espessura: 0.7 });
+      w.pdf.textoCentro(xSelo, cy - 14, "Garantia", { tamanho: 8.5, negrito: true, cor: BRANCO });
+      const dias = String(c.garantia_dias);
+      w.pdf.textoCentro(xSelo, cy + 13, dias, {
+        tamanho: dias.length > 2 ? 24 : 30,
+        negrito: true,
+        cor: BRANCO,
+      });
+      w.pdf.textoCentro(xSelo, cy + 27, "dias", { tamanho: 9, cor: p.sobre });
+    }
+    const xt = temSelo ? xSelo + raio + 26 : centro - 90;
+    let yt = cy - (temSelo && c.retorno_sugerido ? 32 : 12);
+    if (temSelo) {
+      w.pdf.texto(xt, yt, "Garantia válida até", { tamanho: 8.5, cor: CINZA });
+      w.pdf.texto(xt, yt + 20, dataBR(somarDias(c.data_servico, c.garantia_dias)), {
+        tamanho: 17,
+        negrito: true,
+        cor: TINTA,
+      });
+      yt += 42;
+    }
+    if (c.retorno_sugerido) {
+      w.pdf.texto(xt, yt, "Próxima higienização sugerida", { tamanho: 8.5, cor: CINZA });
+      w.pdf.texto(xt, yt + 17, dataBR(c.retorno_sugerido), {
+        tamanho: 13,
+        negrito: true,
+        cor: p.acento,
+      });
+    }
+    w.y += altura + 10;
+  }
+
+  const notas: Caixa[] = [];
+  if (c.produtos)
+    notas.push({ rotulo: "Produtos e processo", linhas: [{ texto: c.produtos, tamanho: 9 }] });
+  if (c.observacoes)
+    notas.push({
+      rotulo: "Observações e cuidados",
+      linhas: [{ texto: c.observacoes, tamanho: 9 }],
+    });
+  if (notas.length) caixas(w, p, notas);
+
+  // Assinatura centrada
+  w.espaco(104);
+  w.pular(62);
+  const larguraAss = 230;
+  if (marca.assinatura) w.pdf.imagemNaCaixa(marca.assinatura, centro - 100, w.y - 52, 200, 48);
+  w.pdf.linha(centro - larguraAss / 2, w.y, centro + larguraAss / 2, w.y, 0.7, TINTA);
+  w.pdf.textoCentro(centro, w.y + 15, empresa.legal_name || empresa.name, {
+    tamanho: 9.5,
+    negrito: true,
+    cor: TINTA,
+  });
+  w.pdf.textoCentro(centro, w.y + 28, linhaLocalData(empresa, emitido), {
+    tamanho: 8.5,
+    cor: CINZA,
+  });
+  w.y += 36;
+
+  return w.gerar(`${cab.titulo} ${cab.numero}`, (pdf, pagina, total) => {
+    const partes = [
+      `${cab.titulo} Nº ${cab.numero}`,
+      `Emitido em ${dataBR(emitido)}`,
+      ...(d.version > 1 ? [`Versão ${d.version}`] : []),
+      ...(total > 1 ? [`Página ${pagina} de ${total}`] : []),
+    ];
+    pdf.textoCentro(centro, A4.altura - 44, partes.join("   |   "), {
+      tamanho: 7.5,
+      cor: CINZA,
+    });
+  });
 }
 
 /** PDF de um documento emitido (contrato, recibo ou certificado), a partir do conteúdo guardado. */
-export function pdfDocumento(d: ConteudoDocumento) {
-  const { empresa, cliente, orcamento } = d;
-  const titulo = `${nomeCurto[d.kind]} ${numero(d.number)}`;
-  const w = new Escritor(`${empresa.name} | ${titulo}`);
+export function pdfDocumento(d: ConteudoDocumento, marca: MarcaPdf = marcaPadrao) {
   const emitido = d.issued_at.slice(0, 10);
-  cabecalho(w, empresa, titulo, [
-    `Emitido em ${dataBR(emitido)}`,
-    `Orçamento ${numero(orcamento.number)}`,
-    ...(d.version > 1 ? [`Versão ${d.version}`] : []),
-  ]);
-  if (d.kind !== "recibo")
-    w.paragrafo(nomeDocumento[d.kind], { tamanho: 13, negrito: true, entre: 8 });
-
-  if (d.kind === "contrato") {
-    const c = d.campos;
-    w.paragrafo("CONTRATADA", { tamanho: 8.5, cinza: true });
-    w.paragrafo(
-      [empresa.legal_name || empresa.name, documentoEmpresa(empresa), enderecoEmpresa(empresa)]
-        .filter(Boolean)
-        .join(", "),
-      { tamanho: 10, entre: 8 },
-    );
-    blocoCliente(w, "CONTRATANTE", cliente);
-
-    w.titulo("Serviço");
-    if (orcamento.nivel) {
-      w.paragrafo(orcamento.nivel.name, { tamanho: 10, negrito: true });
-      if (orcamento.nivel.description)
-        w.paragrafo(orcamento.nivel.description, { tamanho: 9.5, cinza: true });
-      w.pular(4);
-    }
-    for (const l of orcamento.itens) {
-      w.par(`${String(l.qty).replace(".", ",")} x ${l.name}`, reais(l.total_cents), {
-        tamanho: 9.5,
-      });
-    }
-    w.pular(4);
-    if (orcamento.discount_cents > 0)
-      w.par("Desconto", `- ${reais(orcamento.discount_cents)}`, { tamanho: 9.5 });
-    w.par("Valor total", reais(c.valor_cents), { negrito: true });
-    if (c.sinal_cents > 0) {
-      w.par("Sinal para reservar a data", reais(c.sinal_cents), { tamanho: 9.5 });
-      w.par("Restante na conclusão", reais(c.valor_cents - c.sinal_cents), { tamanho: 9.5 });
-    }
-    w.par("Forma de pagamento", c.forma_pagamento, { tamanho: 9.5 });
-    if (c.data_servico) w.par("Data do serviço", dataBR(c.data_servico), { tamanho: 9.5 });
-    if (orcamento.service_address) {
-      w.pular(2);
-      w.paragrafo(`Local: ${orcamento.service_address}`, { tamanho: 9.5 });
-    }
-
-    w.titulo("Cláusulas");
-    c.clausulas.forEach((cl, i) => w.paragrafo(`${i + 1}. ${cl}`, { tamanho: 9.5, entre: 5 }));
-
-    w.espaco(120);
-    w.pular(14);
-    w.paragrafo(linhaLocalData(empresa, emitido), { tamanho: 9.5 });
-    w.pular(46);
-    w.assinatura(empresa.legal_name || empresa.name, "CONTRATADA", ESQ);
-    w.assinatura(cliente?.name ?? "Cliente", "CONTRATANTE", DIR - 230);
-    w.pular(30);
-    return w.gerar(titulo);
-  }
-
-  if (d.kind === "recibo") {
-    const c = d.campos;
-    w.pular(6);
-    w.espaco(60);
-    w.pdf.retangulo(ESQ, w.y, LARGURA, 44);
-    w.pdf.texto(ESQ + 12, w.y + 27, "Valor recebido", { tamanho: 10, cor: CINZA });
-    w.pdf.textoDireita(DIR - 12, w.y + 29, reais(c.valor_cents), { tamanho: 16, negrito: true });
-    w.y += 60;
-    const pagador = cliente
-      ? [cliente.name, documentoCliente(cliente)].filter(Boolean).join(", ")
-      : "cliente não identificado";
-    w.paragrafo(
-      `Recebemos de ${pagador}, a quantia de ${reais(c.valor_cents)} (${porExtenso(c.valor_cents)}), referente a ${c.referente}.`,
-      { tamanho: 11, entre: 10 },
-    );
-    w.par("Forma de pagamento", c.forma_pagamento, { tamanho: 9.5 });
-    w.par("Data do pagamento", dataBR(c.data_pagamento), { tamanho: 9.5 });
-    w.par("Valor total do serviço", reais(orcamento.total_cents), { tamanho: 9.5 });
-    if (orcamento.service_address) {
-      w.pular(2);
-      w.paragrafo(`Local do serviço: ${orcamento.service_address}`, { tamanho: 9.5 });
-    }
-    w.pular(10);
-    w.paragrafo("Para clareza, firmamos o presente recibo.", { tamanho: 10 });
-    w.espaco(110);
-    w.pular(10);
-    w.paragrafo(linhaLocalData(empresa, emitido), { tamanho: 9.5 });
-    w.pular(46);
-    w.assinatura(empresa.legal_name || empresa.name, documentoEmpresa(empresa));
-    w.pular(44);
-    w.paragrafo(textoNotaFiscal, { tamanho: 9, cinza: true });
-    return w.gerar(titulo);
-  }
-
-  const c = d.campos;
-  w.pular(4);
-  const para = cliente ? cliente.name : "o cliente";
-  const servico = orcamento.nivel ? orcamento.nivel.name.toLowerCase() : "higienização";
-  w.paragrafo(
-    `Certificamos que o serviço de ${servico} foi realizado em ${dataBR(c.data_servico)} para ${para}${orcamento.service_address ? `, no endereço ${orcamento.service_address}` : ""}, nas peças abaixo.`,
-    { tamanho: 11, entre: 6 },
-  );
-  w.titulo("Peças atendidas");
-  for (const l of orcamento.itens)
-    w.paragrafo(`${String(l.qty).replace(".", ",")} x ${l.name}`, { tamanho: 10 });
-  if (c.produtos) {
-    w.titulo("Produtos e processo");
-    w.paragrafo(c.produtos, { tamanho: 9.5 });
-  }
-  w.titulo("Garantia");
-  w.par("Prazo de garantia", `${c.garantia_dias} dias`, { tamanho: 9.5 });
-  if (c.garantia_dias > 0)
-    w.par("Válida até", dataBR(somarDias(c.data_servico, c.garantia_dias)), { tamanho: 9.5 });
-  if (c.retorno_sugerido)
-    w.par("Próxima higienização sugerida", dataBR(c.retorno_sugerido), { tamanho: 9.5 });
-  if (c.observacoes) {
-    w.titulo("Observações e cuidados");
-    w.paragrafo(c.observacoes, { tamanho: 9.5 });
-  }
-  w.espaco(100);
-  w.pular(20);
-  w.paragrafo(linhaLocalData(empresa, emitido), { tamanho: 9.5 });
-  w.pular(46);
-  w.assinatura(empresa.legal_name || empresa.name, documentoEmpresa(empresa));
-  w.pular(30);
-  return w.gerar(titulo);
+  const cab: Cabecalho = {
+    titulo: nomeCurto[d.kind],
+    numero: numero(d.number),
+    meta: [
+      `Emitido em ${dataBR(emitido)}`,
+      `Orçamento ${numero(d.orcamento.number)}`,
+      ...(d.version > 1 ? [`Versão ${d.version}`] : []),
+    ],
+  };
+  if (d.kind === "contrato") return contrato(d, marca, cab);
+  if (d.kind === "recibo") return recibo(d, marca, cab);
+  return certificado(d, marca, cab);
 }
 
 export function nomeArquivo(base: string) {
