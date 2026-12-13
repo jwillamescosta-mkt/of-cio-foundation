@@ -7,6 +7,7 @@ import { FraseRolagem } from "@/components/frase-rolagem";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useRevelar } from "@/hooks/use-revelar";
 import { supabase } from "@/integrations/supabase/client";
+import { enderecoDaPagina } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,8 +24,10 @@ export const Route = createFileRoute("/")({
         content: "Agenda, clientes, orçamentos, recibos e cobranças num só lugar.",
       },
       { property: "og:type", content: "website" },
+      ...enderecoDaPagina("/").meta,
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: enderecoDaPagina("/").links,
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;

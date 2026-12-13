@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalculadoraImposto } from "@/components/calculadora-imposto";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { enderecoDaPagina } from "@/lib/site";
 
 const TITULO = "Imposto em 2027: nano, MEI, Simples ou CNPJ técnico — Ofício";
 const DESCRICAO =
@@ -14,8 +15,10 @@ export const Route = createFileRoute("/imposto-2027")({
       { property: "og:title", content: "Qual caminho paga menos imposto em 2027" },
       { property: "og:description", content: DESCRICAO },
       { property: "og:type", content: "website" },
+      ...enderecoDaPagina("/imposto-2027").meta,
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: enderecoDaPagina("/imposto-2027").links,
   }),
   component: PaginaImposto,
 });
