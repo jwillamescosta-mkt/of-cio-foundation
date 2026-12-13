@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Home,
   CalendarDays,
+  Package,
   Users,
   Wallet,
   FileText,
@@ -33,6 +34,7 @@ const mainItems = [
   { title: "Agenda", url: "/agenda", icon: CalendarDays, enabled: true },
   { title: "Clientes", url: "/clientes", icon: Users, enabled: true },
   { title: "Dinheiro", url: "/dinheiro", icon: Wallet, enabled: true },
+  { title: "Estoque", url: "/estoque", icon: Package, enabled: true },
   { title: "Orçamentos", url: "/orcamentos", icon: FileText, enabled: true },
   { title: "Recibos", url: "/recibos", icon: Receipt, enabled: false },
   { title: "Imposto 2027", url: "/calculadora", icon: Calculator, enabled: true },

@@ -62,6 +62,66 @@ export type Database = {
           },
         ]
       }
+      catalog_item_supplies: {
+        Row: {
+          catalog_item_id: string
+          created_at: string
+          id: string
+          level_id: string | null
+          org_id: string
+          qty: number
+          supply_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_item_id: string
+          created_at?: string
+          id?: string
+          level_id?: string | null
+          org_id: string
+          qty: number
+          supply_id: string
+        }
+        Update: {
+          catalog_item_id?: string
+          created_at?: string
+          id?: string
+          level_id?: string | null
+          org_id?: string
+          qty?: number
+          supply_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_item_supplies_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_item_supplies_level_id_fkey"
+            columns: ["level_id"]
+            isOneToOne: false
+            referencedRelation: "service_levels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_item_supplies_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_item_supplies_supply_id_fkey"
+            columns: ["supply_id"]
+            isOneToOne: false
+            referencedRelation: "supplies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address_city: string | null
@@ -422,6 +482,58 @@ export type Database = {
         }
         Relationships: []
       }
+      purchases: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          invoice_number: string | null
+          notes: string | null
+          org_id: string
+          purchased_on: string
+          supplier: string | null
+          total_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_number?: string | null
+          notes?: string | null
+          org_id: string
+          purchased_on?: string
+          supplier?: string | null
+          total_cents?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_number?: string | null
+          notes?: string | null
+          org_id?: string
+          purchased_on?: string
+          supplier?: string | null
+          total_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quotes: {
         Row: {
           approved_at: string | null
@@ -429,6 +541,7 @@ export type Database = {
           client_id: string | null
           created_at: string
           created_by: string | null
+          done_at: string | null
           discount_cents: number
           id: string
           items: NonNullable<Json>
@@ -439,6 +552,7 @@ export type Database = {
           sent_at: string | null
           service_address: string | null
           service_date: string | null
+          supply_cost_cents: number | null
           status: string
           updated_at: string
           valid_until: string | null
@@ -450,6 +564,7 @@ export type Database = {
           client_id?: string | null
           created_at?: string
           created_by?: string | null
+          done_at?: string | null
           discount_cents?: number
           id?: string
           items?: NonNullable<Json>
@@ -460,6 +575,7 @@ export type Database = {
           sent_at?: string | null
           service_address?: string | null
           service_date?: string | null
+          supply_cost_cents?: number | null
           status?: string
           updated_at?: string
           valid_until?: string | null
@@ -470,6 +586,7 @@ export type Database = {
           client_id?: string | null
           created_at?: string
           created_by?: string | null
+          done_at?: string | null
           discount_cents?: number
           id?: string
           items?: NonNullable<Json>
@@ -480,6 +597,7 @@ export type Database = {
           sent_at?: string | null
           service_address?: string | null
           service_date?: string | null
+          supply_cost_cents?: number | null
           status?: string
           updated_at?: string
           valid_until?: string | null
@@ -550,6 +668,142 @@ export type Database = {
           },
         ]
       }
+      supplies: {
+        Row: {
+          active: boolean
+          category: string | null
+          created_at: string
+          id: string
+          min_qty: number
+          name: string
+          org_id: string
+          position: number
+          stock_qty: number
+          unit: string
+          unit_cost_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          min_qty?: number
+          name: string
+          org_id: string
+          position?: number
+          stock_qty?: number
+          unit?: string
+          unit_cost_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          min_qty?: number
+          name?: string
+          org_id?: string
+          position?: number
+          stock_qty?: number
+          unit?: string
+          unit_cost_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplies_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supply_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          org_id: string
+          purchase_id: string | null
+          qty: number
+          quote_id: string | null
+          supply_id: string
+          total_cents: number
+          unit_cost_cents: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          org_id: string
+          purchase_id?: string | null
+          qty: number
+          quote_id?: string | null
+          supply_id: string
+          total_cents?: number
+          unit_cost_cents?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          org_id?: string
+          purchase_id?: string | null
+          qty?: number
+          quote_id?: string | null
+          supply_id?: string
+          total_cents?: number
+          unit_cost_cents?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supply_movements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_movements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_movements_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_movements_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_movements_supply_id_fkey"
+            columns: ["supply_id"]
+            isOneToOne: false
+            referencedRelation: "supplies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -577,6 +831,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      concluir_servico: { Args: { _quote_id: string }; Returns: number }
       get_user_org_ids: { Args: { _user_id: string }; Returns: string[] }
       has_role: {
         Args: {
@@ -588,6 +843,22 @@ export type Database = {
       is_org_manager: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
+      }
+      reabrir_servico: { Args: { _quote_id: string }; Returns: undefined }
+      registrar_compra: {
+        Args: {
+          _invoice_number: string | null
+          _itens: Json
+          _notes: string | null
+          _org_id: string
+          _purchased_on: string | null
+          _supplier: string | null
+        }
+        Returns: string
+      }
+      salvar_consumo_item: {
+        Args: { _catalog_item_id: string; _linhas: Json }
+        Returns: undefined
       }
     }
     Enums: {

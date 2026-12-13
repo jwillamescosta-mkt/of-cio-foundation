@@ -19,6 +19,7 @@ import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenti
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDinheiroRouteImport } from './routes/_authenticated/dinheiro'
+import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedOrcamentosIndexRouteImport } from './routes/_authenticated/orcamentos.index'
 import { Route as AuthenticatedOrcamentosIdRouteImport } from './routes/_authenticated/orcamentos.$id'
@@ -74,6 +75,11 @@ const AuthenticatedDinheiroRoute = AuthenticatedDinheiroRouteImport.update({
   path: '/dinheiro',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEstoqueRoute = AuthenticatedEstoqueRouteImport.update({
+  id: '/estoque',
+  path: '/estoque',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/clientes': typeof AuthenticatedClientesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dinheiro': typeof AuthenticatedDinheiroRoute
+  '/estoque': typeof AuthenticatedEstoqueRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/orcamentos/$id': typeof AuthenticatedOrcamentosIdRoute
   '/orcamentos/tabela': typeof AuthenticatedOrcamentosTabelaRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/clientes': typeof AuthenticatedClientesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dinheiro': typeof AuthenticatedDinheiroRoute
+  '/estoque': typeof AuthenticatedEstoqueRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/orcamentos/$id': typeof AuthenticatedOrcamentosIdRoute
   '/orcamentos/tabela': typeof AuthenticatedOrcamentosTabelaRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dinheiro': typeof AuthenticatedDinheiroRoute
+  '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/orcamentos/$id': typeof AuthenticatedOrcamentosIdRoute
   '/_authenticated/orcamentos/tabela': typeof AuthenticatedOrcamentosTabelaRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/dashboard'
     | '/dinheiro'
+    | '/estoque'
     | '/settings'
     | '/orcamentos/$id'
     | '/orcamentos/tabela'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/dashboard'
     | '/dinheiro'
+    | '/estoque'
     | '/settings'
     | '/orcamentos/$id'
     | '/orcamentos/tabela'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authenticated/clientes'
     | '/_authenticated/dashboard'
     | '/_authenticated/dinheiro'
+    | '/_authenticated/estoque'
     | '/_authenticated/settings'
     | '/_authenticated/orcamentos/$id'
     | '/_authenticated/orcamentos/tabela'
@@ -274,6 +286,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDinheiroRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/estoque': {
+      id: '/_authenticated/estoque'
+      path: '/estoque'
+      fullPath: '/estoque'
+      preLoaderRoute: typeof AuthenticatedEstoqueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -311,6 +330,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDinheiroRoute: typeof AuthenticatedDinheiroRoute
+  AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedOrcamentosIdRoute: typeof AuthenticatedOrcamentosIdRoute
   AuthenticatedOrcamentosTabelaRoute: typeof AuthenticatedOrcamentosTabelaRoute
@@ -323,6 +343,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDinheiroRoute: AuthenticatedDinheiroRoute,
+  AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedOrcamentosIdRoute: AuthenticatedOrcamentosIdRoute,
   AuthenticatedOrcamentosTabelaRoute: AuthenticatedOrcamentosTabelaRoute,

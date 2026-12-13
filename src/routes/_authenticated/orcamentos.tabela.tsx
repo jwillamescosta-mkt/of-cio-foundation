@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plus, Tags } from "lucide-react";
+import { Loader2, Plus, Tags, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Campo, CampoDinheiro, Folha, LinkAcao } from "@/components/campo";
+import { Campo, CampoDinheiro, classeSelect, Folha, LinkAcao } from "@/components/campo";
 import {
   criarTabelaModelo,
   excluirItemTabela,
@@ -17,6 +17,15 @@ import {
   salvarNivel,
 } from "@/lib/orcamentos.functions";
 import { campoParaCentavos, centavosParaCampo, reais } from "@/lib/orcamento";
+import { listarInsumos, salvarConsumoItem } from "@/lib/estoque.functions";
+import {
+  campoParaQtd,
+  custoItemNoNivel,
+  margem,
+  qtdParaCampo,
+  unidades,
+  type Consumo,
+} from "@/lib/estoque";
 
 export const Route = createFileRoute("/_authenticated/orcamentos/tabela")({
   head: () => ({
@@ -28,6 +37,10 @@ export const Route = createFileRoute("/_authenticated/orcamentos/tabela")({
 type Tabela = Awaited<ReturnType<typeof listarTabela>>;
 type Nivel = Tabela["niveis"][number];
 type Item = Tabela["itens"][number];
+type Estoque = Awaited<ReturnType<typeof listarInsumos>>;
+type LinhaConsumo = { chave: string; supply_id: string; level_id: string; qtd: string };
+
+const novaChave = () => Math.random().toString(36).slice(2);
 
 const erroToast = (titulo: string) => (e: unknown) =>
   toast.error(titulo, { description: e instanceof Error ? e.message : undefined });
@@ -40,6 +53,8 @@ function TabelaPage() {
     queryKey: ["tabela"],
     queryFn: () => listar(),
   });
+  const listarEstoque = useServerFn(listarInsumos);
+  const estoque = useQuery({ queryKey: ["insumos"], queryFn: () => listarEstoque() });
   const [nivelAberto, setNivelAberto] = useState<Partial<Nivel> | null>(null);
   const [itemAberto, setItemAberto] = useState<Partial<Item> | null>(null);
 
@@ -243,6 +258,7 @@ function TabelaPage() {
         inicial={itemAberto}
         niveis={niveis}
         categorias={grupos.map(([c]) => c)}
+        estoque={estoque.data}
         aoFechar={() => setItemAberto(null)}
       />
     </div>
@@ -369,15 +385,22 @@ function FichaItem({
   inicial,
   niveis,
   categorias,
+  estoque,
   aoFechar,
 }: {
   inicial: Partial<Item> | null;
   niveis: Nivel[];
   categorias: string[];
+  estoque: Estoque | undefined;
   aoFechar: () => void;
 }) {
   const qc = useQueryClient();
   const salvar = useServerFn(salvarItemTabela);
+  const salvarConsumo = useServerFn(salvarConsumoItem);
+  const [consumo, setConsumo] = useState<LinhaConsumo[]>([]);
+  // Só grava os insumos se a pessoa mexeu neles nesta ficha
+  const [mexeuConsumo, setMexeuConsumo] = useState(false);
+  const insumosAtivos = (estoque?.insumos ?? []).filter((i) => i.active);
   const excluir = useServerFn(excluirItemTabela);
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -396,15 +419,63 @@ function FichaItem({
       );
       setErro(undefined);
       setConfirmar(false);
+      setMexeuConsumo(false);
     }
   }, [inicial]);
 
+  // Lê o consumo salvo quando a ficha abre ou quando o estoque termina de carregar,
+  // sem passar por cima do que a pessoa já mudou
+  useEffect(() => {
+    if (!inicial || mexeuConsumo) return;
+    setConsumo(
+      (estoque?.consumos ?? [])
+        .filter((c) => c.catalog_item_id === inicial.id)
+        .map((c) => ({
+          chave: novaChave(),
+          supply_id: c.supply_id,
+          level_id: c.level_id ?? "",
+          qtd: qtdParaCampo(c.qty),
+        })),
+    );
+  }, [inicial, estoque, mexeuConsumo]);
+
+  const consumoValido: Consumo[] = consumo
+    .filter((l) => l.supply_id && campoParaQtd(l.qtd) > 0)
+    .map((l) => ({
+      catalog_item_id: inicial?.id ?? "novo",
+      level_id: l.level_id || null,
+      supply_id: l.supply_id,
+      qty: campoParaQtd(l.qtd),
+    }));
+  const consumoOriginal = (estoque?.consumos ?? []).filter(
+    (c) => c.catalog_item_id === inicial?.id,
+  );
+  const consumoMudou =
+    JSON.stringify(
+      consumoValido
+        .map((c) => [c.supply_id, c.level_id, c.qty])
+        .sort((a, b) => String(a).localeCompare(String(b))),
+    ) !==
+    JSON.stringify(
+      consumoOriginal
+        .map((c) => [c.supply_id, c.level_id, c.qty])
+        .sort((a, b) => String(a).localeCompare(String(b))),
+    );
+  const mudarConsumo = (chave: string, campo: Partial<LinhaConsumo>) => {
+    setMexeuConsumo(true);
+    setConsumo((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...campo } : l)));
+  };
+
   const fim = () => {
     qc.invalidateQueries({ queryKey: ["tabela"] });
+    qc.invalidateQueries({ queryKey: ["insumos"] });
     aoFechar();
   };
   const mSalvar = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      if (consumo.some((l) => !l.supply_id || campoParaQtd(l.qtd) <= 0)) {
+        throw new Error("Escolha o insumo e a quantidade em cada linha, ou tire a linha.");
+      }
       // Guarda os preços das opções ativas e mantém os das inativas como estavam
       const prices: Record<string, number> = { ...(inicial?.prices ?? {}) };
       for (const n of niveis) {
@@ -412,7 +483,28 @@ function FichaItem({
         if (c > 0) prices[n.id] = c;
         else delete prices[n.id];
       }
-      return salvar({ data: { id: inicial?.id, name: nome, category: categoria, prices } });
+      const salvo = await salvar({
+        data: { id: inicial?.id, name: nome, category: categoria, prices },
+      });
+      if (mexeuConsumo && consumoMudou) {
+        try {
+          await salvarConsumo({
+            data: {
+              catalog_item_id: salvo.id,
+              linhas: consumoValido.map((c) => ({
+                supply_id: c.supply_id,
+                level_id: c.level_id,
+                qty: c.qty,
+              })),
+            },
+          });
+        } catch (e) {
+          throw new Error(
+            `A peça foi salva, mas os insumos não: ${e instanceof Error ? e.message : ""}`,
+          );
+        }
+      }
+      return salvo;
     },
     onSuccess: () => {
       toast.success(inicial?.id ? "Peça atualizada" : "Peça cadastrada");
@@ -492,6 +584,151 @@ function FichaItem({
           </Campo>
         ))
       )}
+      <div className="space-y-3 border-t border-border pt-5">
+        <div>
+          <h4 className="text-base font-medium text-foreground">Insumos usados</h4>
+          <p className="text-sm text-muted-foreground">
+            Quanto de cada produto esta peça gasta. Sai do estoque quando o serviço é marcado como
+            feito.
+          </p>
+        </div>
+        {insumosAtivos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Cadastre os insumos em{" "}
+            <Link to="/estoque" className="link-vivo text-foreground">
+              Estoque
+            </Link>{" "}
+            para ligar à peça.
+          </p>
+        ) : (
+          <>
+            {consumo.map((l) => {
+              const insumo = insumosAtivos.find((i) => i.id === l.supply_id);
+              const curto = insumo
+                ? (unidades.find((u) => u.valor === insumo.unit)?.curto ?? insumo.unit)
+                : "";
+              return (
+                <div key={l.chave} className="space-y-2 bg-card p-3">
+                  <div className="flex items-end gap-2">
+                    <Campo
+                      rotulo="Insumo"
+                      htmlFor={`consumo-insumo-${l.chave}`}
+                      className="min-w-0 flex-1"
+                    >
+                      <select
+                        id={`consumo-insumo-${l.chave}`}
+                        className={classeSelect}
+                        value={l.supply_id}
+                        onChange={(e) => mudarConsumo(l.chave, { supply_id: e.target.value })}
+                      >
+                        <option value="">Escolha</option>
+                        {insumosAtivos.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Campo>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Tirar insumo"
+                      className="h-11 w-11 shrink-0 md:h-9 md:w-9"
+                      onClick={() => {
+                        setMexeuConsumo(true);
+                        setConsumo((ls) => ls.filter((x) => x.chave !== l.chave));
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Campo
+                      rotulo={`Quantidade${curto ? ` (${curto})` : ""}`}
+                      htmlFor={`consumo-qtd-${l.chave}`}
+                    >
+                      <Input
+                        id={`consumo-qtd-${l.chave}`}
+                        inputMode="decimal"
+                        value={l.qtd}
+                        onChange={(e) => mudarConsumo(l.chave, { qtd: e.target.value })}
+                        placeholder="0,5"
+                      />
+                    </Campo>
+                    <Campo rotulo="Em qual opção" htmlFor={`consumo-nivel-${l.chave}`}>
+                      <select
+                        id={`consumo-nivel-${l.chave}`}
+                        className={classeSelect}
+                        value={l.level_id}
+                        onChange={(e) => mudarConsumo(l.chave, { level_id: e.target.value })}
+                      >
+                        <option value="">Todas</option>
+                        {niveis.map((n) => (
+                          <option key={n.id} value={n.id}>
+                            {n.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Campo>
+                  </div>
+                </div>
+              );
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setMexeuConsumo(true);
+                setConsumo((ls) => [
+                  ...ls,
+                  { chave: novaChave(), supply_id: "", level_id: "", qtd: "" },
+                ]);
+              }}
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+              Adicionar insumo
+            </Button>
+            {consumoValido.length > 0 && niveis.length > 0 && (
+              <ul className="space-y-1 text-sm">
+                {niveis.map((n) => {
+                  const custo = Math.round(
+                    custoItemNoNivel(
+                      consumoValido,
+                      estoque?.insumos ?? [],
+                      inicial?.id ?? "novo",
+                      n.id,
+                    ),
+                  );
+                  const preco = campoParaCentavos(precos[n.id] ?? "");
+                  const m = margem(preco, custo);
+                  return (
+                    <li key={n.id} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-muted-foreground">{n.name}</span>
+                      <span className="shrink-0 tabular-nums text-foreground">
+                        produto {reais(custo)}
+                        {m !== null && (
+                          <span className={m < 0 ? "text-destructive" : "text-muted-foreground"}>
+                            {" "}
+                            · sobra {reais(preco - custo)} ({String(m).replace(".", ",")}%)
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {consumoValido.some((c) => {
+              const i = insumosAtivos.find((x) => x.id === c.supply_id);
+              return i && i.unit_cost_cents <= 0;
+            }) && (
+              <p className="text-sm text-muted-foreground">
+                Algum insumo ainda não tem custo. O custo aparece depois da primeira compra.
+              </p>
+            )}
+          </>
+        )}
+      </div>
       {inicial?.id &&
         (confirmar ? (
           <div className="space-y-3 bg-card p-4">

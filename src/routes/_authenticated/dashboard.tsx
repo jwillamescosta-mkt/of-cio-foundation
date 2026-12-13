@@ -2,6 +2,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { resumoEstoque } from "@/lib/estoque.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -37,6 +40,9 @@ function HojePage() {
   // A saudação depende do relógio do aparelho, então só entra depois de montar
   const [titulo, setTitulo] = useState("Seu dia");
   useEffect(() => setTitulo(saudacao(new Date().getHours())), []);
+  const resumoFn = useServerFn(resumoEstoque);
+  const estoque = useQuery({ queryKey: ["resumo-estoque"], queryFn: () => resumoFn() });
+  const baixos = estoque.data?.baixos ?? [];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -64,7 +70,25 @@ function HojePage() {
         ))}
       </div>
 
-      <div className="entrar bg-card p-5" style={i(4)}>
+      {baixos.length > 0 && (
+        <div className="entrar border-l-2 border-warning bg-card p-5" style={i(4)}>
+          <h3 className="text-[17px] font-medium text-foreground">
+            {baixos.length === 1 ? "1 produto acabando" : `${baixos.length} produtos acabando`}
+          </h3>
+          <p className="mt-1 text-base text-muted-foreground">
+            {baixos.slice(0, 4).join(", ")}
+            {baixos.length > 4 ? ` e mais ${baixos.length - 4}` : ""}.
+          </p>
+          <Link
+            to="/estoque"
+            className="mt-3 inline-flex min-h-11 items-center text-base text-foreground md:min-h-9 md:text-sm"
+          >
+            <span className="link-vivo">Ver lista de compras</span>
+          </Link>
+        </div>
+      )}
+
+      <div className="entrar bg-card p-5" style={i(5)}>
         <h3 className="text-[17px] font-medium text-foreground">Primeiro passo</h3>
         <p className="mt-1 text-base text-muted-foreground">
           Preencha os dados da sua empresa. Eles entram sozinhos em orçamentos e recibos.

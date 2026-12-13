@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Package, Settings } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ const routeTitles: Record<string, string> = {
   "/clientes": "Clientes",
   "/orcamentos": "Orçamentos",
   "/dinheiro": "Dinheiro",
+  "/estoque": "Estoque",
   "/calculadora": "Imposto 2027",
   "/settings": "Configurações",
 };
@@ -94,6 +95,12 @@ export function AppHeader() {
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="h-11 md:h-9">
+              <Link to="/estoque">
+                <Package className="h-4 w-4" strokeWidth={1.5} />
+                Estoque
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild className="h-11 md:h-9">
               <Link to="/settings">
                 <Settings className="h-4 w-4" strokeWidth={1.5} />

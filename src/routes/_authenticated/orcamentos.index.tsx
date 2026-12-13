@@ -55,12 +55,20 @@ function OrcamentosPage() {
         )}
       </div>
 
-      <Link
-        to="/orcamentos/tabela"
-        className="inline-flex min-h-11 items-center text-base text-foreground md:min-h-9 md:text-sm"
-      >
-        <span className="link-vivo">Tabela de preços</span>
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-5">
+        <Link
+          to="/orcamentos/tabela"
+          className="inline-flex min-h-11 items-center text-base text-foreground md:min-h-9 md:text-sm"
+        >
+          <span className="link-vivo">Tabela de preços</span>
+        </Link>
+        <Link
+          to="/estoque"
+          className="inline-flex min-h-11 items-center text-base text-foreground md:min-h-9 md:text-sm"
+        >
+          <span className="link-vivo">Estoque e compras</span>
+        </Link>
+      </div>
 
       {isError && (
         <p className="bg-card p-4 text-sm text-destructive">
