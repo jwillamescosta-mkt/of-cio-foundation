@@ -1,6 +1,15 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { Calculator, ChevronDown, FileCheck, FileText, Users } from "lucide-react";
+import {
+  Calculator,
+  ChevronDown,
+  Columns2,
+  FileCheck,
+  FileLock,
+  FileText,
+  PenLine,
+  Users,
+} from "lucide-react";
 import { DemoComando } from "@/components/demo-comando";
 import { DiaRolagem } from "@/components/dia-rolagem";
 import { FraseRolagem } from "@/components/frase-rolagem";
@@ -13,7 +22,7 @@ import { enderecoDaPagina } from "@/lib/site";
 // já entrega e mostrar o resto como "Em construção".
 
 const DESCRICAO =
-  "Orçamento em PDF com a sua marca, pronto para o WhatsApp. Contrato, recibo e certificado de garantia saem do mesmo orçamento.";
+  "Orçamento em PDF com a sua marca e opções para o cliente escolher. Contrato, recibo e certificado de garantia saem do mesmo orçamento, com a sua assinatura.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -39,20 +48,38 @@ export const Route = createFileRoute("/")({
 /** O que já funciona no app hoje. */
 const recursos = [
   {
+    icone: Columns2,
+    titulo: "Opções lado a lado",
+    texto:
+      "Monte duas ou três opções no mesmo orçamento, cada uma com o seu preço. O cliente escolhe e o PDF marca a escolhida.",
+  },
+  {
     icone: FileText,
     titulo: "Orçamento com a sua marca",
     texto:
-      "Sua tabela de preços, seu logo e o PDF pronto para o WhatsApp. Você vê o que foi enviado, aprovado ou recusado.",
+      "Seu logo, a cor da sua marca e a sua chave Pix no PDF. Vai pelo WhatsApp com a mensagem pronta.",
   },
   {
     icone: FileCheck,
     titulo: "Contrato, recibo e certificado",
-    texto: "Saem do orçamento aprovado, com o prazo de garantia e a data sugerida para o retorno.",
+    texto:
+      "Saem do orçamento aprovado. Contrato com sinal para reservar a data, recibo com o valor por extenso, certificado com garantia e retorno sugerido.",
+  },
+  {
+    icone: PenLine,
+    titulo: "Assinado por você",
+    texto: "Envie a sua assinatura uma vez. Ela entra no contrato, no recibo e no certificado.",
+  },
+  {
+    icone: FileLock,
+    titulo: "Documento emitido não muda",
+    texto: "Cada documento tem número e fica guardado como foi enviado ao cliente.",
   },
   {
     icone: Users,
     titulo: "Clientes em um lugar",
-    texto: "Endereço pelo CEP, telefone e um toque para abrir o WhatsApp ou o mapa.",
+    texto:
+      "Endereço pelo CEP, observações como o portão ou o modelo do aparelho, e de onde cada cliente veio.",
   },
 ];
 
@@ -71,11 +98,19 @@ const perguntas = [
   },
   {
     p: "Serve para o meu tipo de serviço?",
-    r: "Ele nasceu para ar-condicionado e refrigeração, mas a tabela de preços, os clientes e os documentos servem para qualquer serviço feito na casa ou na empresa do cliente.",
+    r: "Ele nasceu para ar-condicionado e higienização de estofados, e para estofados já vem uma tabela modelo. A tabela de preços, os clientes e os documentos servem para qualquer serviço feito na casa ou na empresa do cliente.",
+  },
+  {
+    p: "O cliente pode escolher entre mais de uma opção?",
+    r: "Sim. Você monta as opções na tabela de preços, cada uma com o seu preço por item. O PDF mostra as opções lado a lado e marca a que o cliente escolheu.",
   },
   {
     p: "Os documentos saem com o meu nome?",
-    r: "Sim. Orçamento, contrato, recibo e certificado saem com o nome, o logo e os dados da sua empresa, que você preenche uma vez.",
+    r: "Sim. Saem com o nome, o logo, a assinatura e os dados da sua empresa, que você preenche uma vez. A cor do documento vem do seu logo.",
+  },
+  {
+    p: "Posso alterar um documento depois de emitido?",
+    r: "Não. Contrato, recibo e certificado ficam guardados com número, do jeito que foram enviados. O que o cliente recebeu é o que fica no seu histórico.",
   },
   {
     p: "Quem vê os meus dados?",
@@ -87,10 +122,9 @@ const perguntas = [
   },
 ];
 
-const exemploOrcamento = [
-  { a: "Instalação de split 12.000 BTUs", b: "R$ 450,00" },
-  { a: "Tubulação, 3 m", b: "R$ 120,00" },
-  { a: "Total", b: "R$ 570,00" },
+const exemploOpcoes = [
+  { nome: "Limpeza simples", total: "R$ 180,00", escolhida: false },
+  { nome: "Limpeza com higienização", total: "R$ 260,00", escolhida: true },
 ];
 
 const i = (n: number) => ({ "--i": n }) as CSSProperties;
@@ -121,7 +155,7 @@ function Landing() {
         {/* Abertura: o que o app já entrega hoje */}
         <section className="mx-auto max-w-6xl px-4 pb-14 pt-14 md:px-6 md:pb-20 md:pt-24">
           <p className="entrar text-base text-muted-foreground" style={i(0)}>
-            Para técnicos de ar-condicionado e outros prestadores de serviço
+            Para ar-condicionado, higienização de estofados e outros serviços
           </p>
           <h1 className="mt-4 max-w-4xl text-[44px] font-medium leading-[1.02] tracking-[-0.035em] text-foreground md:text-[88px]">
             <span className="linha-titulo">
@@ -132,9 +166,9 @@ function Landing() {
             </span>
           </h1>
           <p className="entrar mt-6 max-w-xl text-lg text-muted-foreground md:text-xl" style={i(5)}>
-            Escolha os serviços da sua tabela de preços, gere o PDF com a sua marca e mande pelo
-            WhatsApp antes de ir embora. Aprovado, o contrato, o recibo e o certificado de garantia
-            saem do mesmo orçamento.
+            Escolha os serviços da sua tabela, ofereça duas ou três opções no mesmo orçamento e mande
+            o PDF com a sua marca pelo WhatsApp. Aprovado, o contrato, o recibo e o certificado de
+            garantia saem do mesmo orçamento.
           </p>
           <div className="entrar mt-8 flex flex-wrap items-center gap-6" style={i(6)}>
             <Link
@@ -153,23 +187,34 @@ function Landing() {
 
           <div className="entrar mt-14 max-w-xl bg-card md:mt-20" style={i(7)}>
             <div className="flex items-center justify-between gap-4 border-b border-background px-4 py-3">
-              <span className="text-base font-medium text-foreground">Orçamento 0012, Clínica Jatiúca</span>
+              <span className="min-w-0 truncate text-base font-medium text-foreground">
+                Orçamento 0012, Clínica Jatiúca
+              </span>
               <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                <span aria-hidden className="h-2 w-2 rounded-full bg-warning" />
-                Enviado
+                <span aria-hidden className="h-2 w-2 rounded-full bg-success" />
+                Aprovado
               </span>
             </div>
-            <ul>
-              {exemploOrcamento.map((l) => (
-                <li
-                  key={l.a}
-                  className="flex items-center justify-between gap-4 border-b border-background px-4 py-3 text-sm last:border-b-0 md:text-base"
+            <p className="px-4 pt-3 text-sm text-muted-foreground">2 splits, 9.000 e 12.000 BTUs</p>
+            <div className="grid grid-cols-2 gap-2 p-4 pt-3">
+              {exemploOpcoes.map((o) => (
+                <div
+                  key={o.nome}
+                  className={
+                    "flex flex-col border bg-background px-3 py-3 md:px-4 " +
+                    (o.escolhida ? "border-ring" : "border-transparent")
+                  }
                 >
-                  <span className="min-w-0 truncate text-foreground">{l.a}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{l.b}</span>
-                </li>
+                  <span className="text-sm text-muted-foreground">{o.nome}</span>
+                  <span className="text-lg font-medium tabular-nums text-foreground md:text-xl">
+                    {o.total}
+                  </span>
+                  {o.escolhida && (
+                    <span className="mt-1 text-sm text-success">Escolhida pelo cliente</span>
+                  )}
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 

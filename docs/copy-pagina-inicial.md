@@ -41,3 +41,15 @@ Análise feita em 13/12/2026 sobre `src/routes/index.tsx`, `src/components/dia-r
 - **Preço.** A página diz "grátis", mas não diz até quando nem o que acontece depois. Quando houver plano pago, a pergunta "Quanto custa?" entra nas perguntas frequentes.
 - **Prova social.** Não há depoimentos nem números de uso. Não invente: colete dos primeiros usuários (nome, cidade, serviço, uma frase) e acrescente uma seção.
 - **Quando um módulo ficar pronto,** troque "Em construção" por "Disponível" em `dia-rolagem.tsx`, mova o item da seção "Em construção" para "Já funciona hoje" em `index.tsx` e revise as perguntas.
+
+## Segunda rodada: destacar o que já funciona (13/12/2026)
+
+O app entregava mais do que os três cartões contavam. Entraram na página, todos conferidos no código:
+
+- **Opções lado a lado no mesmo orçamento.** Cada opção tem o seu preço por item, o cliente escolhe e o PDF marca a escolhida (`orcamentos.tabela.tsx`, `cartoesOpcoes` em `documentos-pdf.ts`). O exemplo da abertura agora mostra duas opções com a escolhida marcada.
+- **Chave Pix no PDF do orçamento** (bloco "Pagamento por Pix"). Não aparece no recibo, então a página não promete Pix no recibo.
+- **Assinatura e cor do logo** em contrato, recibo e certificado (`marca.ts`, `assinaturaEm`).
+- **Documento emitido não muda.** O conteúdo é copiado na emissão e a tabela `issued_documents` só tem políticas de leitura e criação.
+- Contrato com sinal para reservar a data, recibo com valor por extenso, observações e origem do cliente.
+
+**Nicho.** A única tabela modelo e os textos de contrato e certificado do app são de higienização de estofados. Por decisão do Willames, a página cita os dois serviços: "Para ar-condicionado, higienização de estofados e outros serviços". Os exemplos continuam de ar-condicionado.

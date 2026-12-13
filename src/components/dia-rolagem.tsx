@@ -39,7 +39,7 @@ const momentos: Momento[] = [
     disponivel: true,
     titulo: "Aprovado, os documentos saem prontos",
     texto:
-      "Contrato, recibo e certificado de garantia usam os dados do orçamento. Você não digita nada de novo.",
+      "Contrato, recibo e certificado de garantia usam os dados do orçamento, com a sua assinatura. Depois de emitido, o documento não muda.",
     linhas: [
       { a: "Contrato", b: "Pronto para assinar" },
       { a: "Recibo para a Clínica", b: "R$ 570,00", status: "success" },
