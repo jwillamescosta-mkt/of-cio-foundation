@@ -90,12 +90,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Agenda, clientes, orçamentos, recibos e cobranças num só lugar. Você fala e o Ofício organiza.",
+          "Orçamento com a sua marca, contrato, recibo e clientes no bolso do prestador de serviço.",
       },
       { property: "og:title", content: "Ofício — o app de bolso do prestador de serviço" },
       {
         property: "og:description",
-        content: "Agenda, clientes, orçamentos, recibos e cobranças num só lugar.",
+        content: "Orçamento com a sua marca, contrato, recibo e clientes no bolso.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Ofício" },

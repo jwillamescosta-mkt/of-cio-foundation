@@ -1,7 +1,7 @@
 {
   "name": "Ofício",
   "short_name": "Ofício",
-  "description": "Agenda, clientes, orçamentos, recibos e cobranças do prestador de serviço.",
+  "description": "Orçamentos, documentos e clientes do prestador de serviço.",
   "lang": "pt-BR",
   "start_url": "/dashboard",
   "scope": "/",

@@ -16,12 +16,12 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Acesse o Ofício para emitir recibos, contratos e controlar despesas do seu trabalho autônomo.",
+          "Entre ou crie sua conta no Ofício para montar orçamentos com a sua marca e organizar seus clientes.",
       },
       { property: "og:title", content: "Entrar ou criar conta — Ofício" },
       {
         property: "og:description",
-        content: "Acesse o Ofício para emitir recibos, contratos e controlar despesas.",
+        content: "Orçamento com a sua marca, contrato, recibo e clientes no bolso.",
       },
       { property: "og:type", content: "website" },
       ...enderecoDaPagina("/auth").meta,

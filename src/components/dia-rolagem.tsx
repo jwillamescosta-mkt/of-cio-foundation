@@ -3,6 +3,8 @@ import { useProgressoRolagem } from "@/hooks/use-progresso-rolagem";
 
 type Momento = {
   hora: string;
+  /** Falso enquanto o módulo não existe no app. A página não promete o que ainda não entrega. */
+  disponivel: boolean;
   titulo: string;
   texto: string;
   linhas: { a: string; b: string; status?: "success" | "warning" | "destructive" }[];
@@ -11,8 +13,9 @@ type Momento = {
 const momentos: Momento[] = [
   {
     hora: "07h40",
-    titulo: "A rota do dia já está pronta",
-    texto: "As visitas aparecem na ordem do caminho. Um toque abre no Google Maps ou no Waze.",
+    disponivel: false,
+    titulo: "A rota do dia na ordem do caminho",
+    texto: "As visitas do dia aparecem em sequência. Um toque abre no Google Maps ou no Waze.",
     linhas: [
       { a: "08h30  Marta, Farol", b: "Limpeza de 2 splits" },
       { a: "10h30  Clínica, Jatiúca", b: "Visita técnica" },
@@ -21,8 +24,10 @@ const momentos: Momento[] = [
   },
   {
     hora: "10h50",
+    disponivel: true,
     titulo: "O orçamento sai antes de você ir embora",
-    texto: "Você fala os itens, o Ofício puxa os preços do seu catálogo e monta o PDF com a sua marca.",
+    texto:
+      "Você escolhe os serviços da sua tabela de preços e o PDF sai com a sua marca, pronto para o WhatsApp.",
     linhas: [
       { a: "Instalação de split", b: "R$ 450,00" },
       { a: "Tubulação, 3 m", b: "R$ 120,00" },
@@ -31,16 +36,19 @@ const momentos: Momento[] = [
   },
   {
     hora: "15h10",
-    titulo: "Serviço feito, recibo enviado",
-    texto: "Ao terminar, o recibo já está pronto com os dados do cliente e vai pelo WhatsApp.",
+    disponivel: true,
+    titulo: "Aprovado, os documentos saem prontos",
+    texto:
+      "Contrato, recibo e certificado de garantia usam os dados do orçamento. Você não digita nada de novo.",
     linhas: [
-      { a: "Recibo para Ana", b: "R$ 200,00", status: "success" },
-      { a: "Forma de pagamento", b: "Pix" },
-      { a: "Enviado", b: "WhatsApp" },
+      { a: "Contrato", b: "Pronto para assinar" },
+      { a: "Recibo para a Clínica", b: "R$ 570,00", status: "success" },
+      { a: "Certificado", b: "Garantia de 90 dias" },
     ],
   },
   {
     hora: "18h00",
+    disponivel: false,
     titulo: "Ninguém fica sem ser cobrado",
     texto: "O que vence hoje e o que atrasou aparecem na frente, com a mensagem de cobrança pronta.",
     linhas: [
@@ -51,8 +59,9 @@ const momentos: Momento[] = [
   },
   {
     hora: "Em 6 meses",
+    disponivel: false,
     titulo: "O cliente volta sem você lembrar",
-    texto: "Quando a última manutenção fica antiga, o Ofício avisa e sugere a mensagem de retorno.",
+    texto: "Quando a manutenção fica antiga, o Ofício avisa e sugere a mensagem de retorno.",
     linhas: [
       { a: "Marta, Farol", b: "Última limpeza há 6 meses" },
       { a: "Sugestão", b: "Oferecer nova limpeza" },
@@ -138,7 +147,17 @@ export function DiaRolagem() {
                   (i === ativo ? "ativo" : i < ativo ? "passou" : "")
                 }
               >
-                <p className="text-base tabular-nums text-muted-foreground md:hidden">{m.hora}</p>
+                <p className="flex items-center gap-3 text-base text-muted-foreground">
+                  <span className="tabular-nums md:hidden">{m.hora}</span>
+                  {m.disponivel ? (
+                    <span className="flex items-center gap-2 text-foreground">
+                      <span aria-hidden className="h-2 w-2 rounded-full bg-success" />
+                      Disponível
+                    </span>
+                  ) : (
+                    <span>Em construção</span>
+                  )}
+                </p>
                 <h3 className="mt-1 max-w-xl text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-foreground text-balance md:text-[44px]">
                   {m.titulo}
                 </h3>
