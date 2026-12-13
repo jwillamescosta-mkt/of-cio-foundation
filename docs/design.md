@@ -106,6 +106,15 @@ Efeitos de ponteiro ficam dentro de `@media (hover: hover)`, para não "grudar" 
 
 lucide-react, traço 1,5, herdando a cor do texto. Sem ícones coloridos, 3D ou ilustrações.
 
+## Imagem de compartilhamento
+
+`public/imagem-compartilhar.png`, 1200 × 630 px: fundo carvão, o ícone do app num bloco, "Ofício" em linho e a frase do posicionamento em pedra. Tudo centralizado, para o recorte quadrado das prévias pequenas ainda mostrar ícone e nome. Sem endereço do site na imagem.
+
+- A fonte da imagem é `scripts/imagem-compartilhar.html`. Mudou cor, fonte ou frase: edite esse arquivo e gere de novo com `node scripts/gerar-imagem-compartilhar.mjs`.
+- O endereço do site, a imagem e o link canônico saem de `src/lib/site.ts`. Ao ligar o domínio próprio, troque só `SITE_URL`.
+- Toda página pública nova usa `enderecoDaPagina("/caminho")` no `head` da rota.
+- O WhatsApp guarda a prévia em cache por dias. Se trocar a imagem, troque também o nome do arquivo.
+
 ## Proibido
 
 Herdado da marca: fundo creme com serifa e acento terracota; fundo quase preto com acento neon; cards arredondados com sombra; gradiente decorativo; rótulos em caixa-alta espaçada; fonte mono em rótulos; textos unidos por "·"; "→" em botões; palavra do título em outra cor; numeração 01/02/03 sem sequência real; emojis; mockup de celular; 3D; glassmorphism.

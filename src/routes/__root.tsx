@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { scriptTemaInicial } from "@/lib/theme";
+import { IMAGEM_COMPARTILHAR } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -97,7 +98,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Agenda, clientes, orçamentos, recibos e cobranças num só lugar.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Ofício" },
+      { property: "og:locale", content: "pt_BR" },
+      { property: "og:image", content: IMAGEM_COMPARTILHAR.url },
+      { property: "og:image:type", content: "image/png" },
+      { property: "og:image:width", content: String(IMAGEM_COMPARTILHAR.largura) },
+      { property: "og:image:height", content: String(IMAGEM_COMPARTILHAR.altura) },
+      { property: "og:image:alt", content: IMAGEM_COMPARTILHAR.alt },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: IMAGEM_COMPARTILHAR.url },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

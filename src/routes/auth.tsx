@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { enderecoDaPagina } from "@/lib/site";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -23,8 +24,10 @@ export const Route = createFileRoute("/auth")({
         content: "Acesse o Ofício para emitir recibos, contratos e controlar despesas.",
       },
       { property: "og:type", content: "website" },
+      ...enderecoDaPagina("/auth").meta,
       { name: "twitter:card", content: "summary" },
     ],
+    links: enderecoDaPagina("/auth").links,
   }),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
