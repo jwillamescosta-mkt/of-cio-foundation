@@ -213,7 +213,7 @@ export const excluirItemTabela = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------------------
 
 const colunasOrcamento =
-  "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, notes, valid_until, service_date, service_address, sent_at, approved_at, created_at, updated_at";
+  "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, notes, valid_until, service_date, service_address, sent_at, approved_at, done_at, supply_cost_cents, created_at, updated_at";
 
 type LinhaOrcamento = {
   id: string;
@@ -230,6 +230,8 @@ type LinhaOrcamento = {
   service_address: string | null;
   sent_at: string | null;
   approved_at: string | null;
+  done_at: string | null;
+  supply_cost_cents: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -419,12 +421,18 @@ export const mudarStatusOrcamento = createServerFn({ method: "POST" })
     const { orgId } = await empresaDoUsuario(supabase, userId);
     const { data: atual, error: e0 } = await supabase
       .from("quotes")
-      .select("status, levels, chosen_level_id, sent_at")
+      .select("status, levels, chosen_level_id, sent_at, done_at")
       .eq("id", data.id)
       .eq("org_id", orgId)
       .maybeSingle();
     if (e0) throw new Error(e0.message);
     if (!atual) throw new Error("Orçamento não encontrado.");
+
+    if (atual.done_at && data.status !== "aprovado") {
+      throw new Error(
+        "Este serviço está marcado como feito. Desfaça o serviço feito antes de mudar a situação.",
+      );
+    }
 
     if (atual.status === "aprovado" && data.status !== "aprovado") {
       // Só volta atrás se nenhum documento foi emitido a partir dele
@@ -440,6 +448,11 @@ export const mudarStatusOrcamento = createServerFn({ method: "POST" })
 
     const niveis = (atual.levels ?? []) as NivelOrcamento[];
     const escolhido = data.chosen_level_id ?? atual.chosen_level_id;
+    if (atual.done_at && escolhido !== atual.chosen_level_id) {
+      throw new Error(
+        "Este serviço está marcado como feito. Desfaça o serviço feito antes de trocar a opção.",
+      );
+    }
     if (data.status === "aprovado") {
       if (!escolhido || !niveis.some((n) => n.id === escolhido)) {
         throw new Error("Marque qual opção o cliente escolheu antes de aprovar.");

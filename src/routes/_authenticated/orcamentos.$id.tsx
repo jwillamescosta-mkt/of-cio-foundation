@@ -29,6 +29,13 @@ import {
 } from "@/lib/orcamentos.functions";
 import { emitirDocumento, obterDocumento } from "@/lib/documentos.functions";
 import {
+  concluirServico,
+  listarInsumos,
+  movimentosDoOrcamento,
+  reabrirServico,
+} from "@/lib/estoque.functions";
+import { consumoDoOrcamento, custoDoOrcamento, formatarQtd } from "@/lib/estoque";
+import {
   campoParaCentavos,
   centavosParaCampo,
   corTom,
@@ -229,6 +236,12 @@ function Editor({
     queryKey: ["clientes", ""],
     queryFn: () => listarCli({ data: {} }),
   });
+  const listarEstoque = useServerFn(listarInsumos);
+  const qEstoque = useQuery({ queryKey: ["insumos"], queryFn: () => listarEstoque() });
+  const custoProduto = (nivelId: string) =>
+    qEstoque.data
+      ? custoDoOrcamento(itens, qEstoque.data.consumos, qEstoque.data.insumos, nivelId)
+      : 0;
   const cliente: Cliente | Detalhe["cliente"] | null =
     qClientes.data?.find((c) => c.id === clienteId) ??
     (detalhe?.cliente?.id === clienteId ? detalhe.cliente : null) ??
@@ -651,6 +664,11 @@ function Editor({
                       {reais(sub)} menos {reais(Math.min(sub, descontoCentavos))} de desconto
                     </span>
                   )}
+                  {custoProduto(n.id) > 0 && (
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      Produto estimado {reais(custoProduto(n.id))}
+                    </span>
+                  )}
                   {marcado && (
                     <span className="mt-1 text-sm text-success">Escolhida pelo cliente</span>
                   )}
@@ -800,6 +818,16 @@ function Editor({
         )}
       </section>
 
+      {/* Serviço feito: baixa no estoque e custo real */}
+      {bloqueado && detalhe && (
+        <ServicoFeito
+          orcamento={detalhe.orcamento}
+          itens={itens}
+          total={escolhido ? totalNivel(itens, escolhido, descontoCentavos) : 0}
+          estoque={qEstoque.data}
+        />
+      )}
+
       {/* Documentos */}
       {bloqueado && detalhe && (
         <section className="space-y-3">
@@ -824,7 +852,7 @@ function Editor({
               ))}
             </ul>
           )}
-          {documentos.length === 0 && (
+          {documentos.length === 0 && !detalhe.orcamento.done_at && (
             <LinkAcao disabled={mStatus.isPending} onClick={() => mStatus.mutate("enviado")}>
               Desfazer aprovação
             </LinkAcao>
@@ -886,6 +914,205 @@ function Editor({
         />
       )}
     </>
+  );
+}
+
+function ServicoFeito({
+  orcamento,
+  itens,
+  total,
+  estoque,
+}: {
+  orcamento: Detalhe["orcamento"];
+  itens: ItemOrcamento[];
+  total: number;
+  estoque: Awaited<ReturnType<typeof listarInsumos>> | undefined;
+}) {
+  const qc = useQueryClient();
+  const concluir = useServerFn(concluirServico);
+  const reabrir = useServerFn(reabrirServico);
+  const listarMov = useServerFn(movimentosDoOrcamento);
+  const [confirmarDesfazer, setConfirmarDesfazer] = useState(false);
+  const feito = !!orcamento.done_at;
+
+  const movimentos = useQuery({
+    queryKey: ["movimentos-orcamento", orcamento.id, orcamento.done_at],
+    queryFn: () => listarMov({ data: { id: orcamento.id } }),
+    enabled: feito,
+  });
+
+  const atualizar = () => {
+    qc.invalidateQueries({ queryKey: ["orcamento", orcamento.id] });
+    qc.invalidateQueries({ queryKey: ["orcamentos"] });
+    qc.invalidateQueries({ queryKey: ["insumos"] });
+    qc.invalidateQueries({ queryKey: ["movimentos"] });
+    qc.invalidateQueries({ queryKey: ["resumo-estoque"] });
+  };
+  const mConcluir = useMutation({
+    mutationFn: () => concluir({ data: { id: orcamento.id } }),
+    onSuccess: (r) => {
+      toast.success("Serviço marcado como feito", {
+        description:
+          r.custo_cents > 0
+            ? `${reais(r.custo_cents)} de produto saiu do estoque.`
+            : "Nenhum insumo ligado a estas peças.",
+      });
+      atualizar();
+    },
+    onError: (e) =>
+      toast.error("Não foi possível marcar", {
+        description: e instanceof Error ? e.message : undefined,
+      }),
+  });
+  const mReabrir = useMutation({
+    mutationFn: () => reabrir({ data: { id: orcamento.id } }),
+    onSuccess: () => {
+      toast.success("Serviço reaberto", { description: "Os produtos voltaram ao estoque." });
+      setConfirmarDesfazer(false);
+      atualizar();
+    },
+    onError: (e) =>
+      toast.error("Não foi possível desfazer", {
+        description: e instanceof Error ? e.message : undefined,
+      }),
+  });
+
+  const nivel = orcamento.chosen_level_id;
+  const previsto = useMemo(() => {
+    if (!estoque || !nivel) return [];
+    const porId = new Map(estoque.insumos.map((i) => [i.id, i]));
+    return [...consumoDoOrcamento(itens, estoque.consumos, nivel)].map(([id, qtd]) => {
+      const i = porId.get(id);
+      return {
+        id,
+        nome: i?.name ?? "Insumo",
+        unidade: i?.unit ?? "",
+        qtd,
+        depois: (i?.stock_qty ?? 0) - qtd,
+      };
+    });
+  }, [estoque, itens, nivel]);
+  const custoPrevisto =
+    estoque && nivel ? custoDoOrcamento(itens, estoque.consumos, estoque.insumos, nivel) : 0;
+  const custo = feito ? (orcamento.supply_cost_cents ?? 0) : custoPrevisto;
+  const faltam = previsto.filter((p) => p.depois < 0);
+
+  return (
+    <section className="space-y-3">
+      <div>
+        <h3 className="text-[17px] font-medium text-foreground">Serviço</h3>
+        <p className="text-sm text-muted-foreground">
+          {feito
+            ? `Feito em ${new Date(orcamento.done_at!).toLocaleDateString("pt-BR")}. Os produtos já saíram do estoque.`
+            : "Quando terminar o serviço, marque como feito. Os produtos usados saem do estoque."}
+        </p>
+      </div>
+
+      {total > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-card px-4 py-3">
+            <p className="text-sm text-muted-foreground">Valor</p>
+            <p className="text-lg font-medium tabular-nums text-foreground">{reais(total)}</p>
+          </div>
+          <div className="bg-card px-4 py-3">
+            <p className="text-sm text-muted-foreground">
+              {feito ? "Produto" : "Produto previsto"}
+            </p>
+            <p className="text-lg font-medium tabular-nums text-foreground">{reais(custo)}</p>
+          </div>
+          <div className="bg-card px-4 py-3">
+            <p className="text-sm text-muted-foreground">Sobra</p>
+            <p className="text-lg font-medium tabular-nums text-foreground">
+              {reais(total - custo)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!feito && previsto.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {previsto.map((p) => (
+            <li key={p.id} className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-foreground">{p.nome}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">
+                sai {formatarQtd(p.qtd, p.unidade)}
+                {p.depois < 0 ? (
+                  <span className="text-destructive">
+                    {" "}
+                    · falta {formatarQtd(-p.depois, p.unidade)}
+                  </span>
+                ) : (
+                  ` · fica ${formatarQtd(p.depois, p.unidade)}`
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!feito && estoque && previsto.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Nenhuma peça deste orçamento tem insumos ligados. Ligue na{" "}
+          <Link to="/orcamentos/tabela" className="link-vivo text-foreground">
+            tabela de preços
+          </Link>{" "}
+          para o estoque baixar sozinho.
+        </p>
+      )}
+      {!feito && faltam.length > 0 && (
+        <p className="text-sm text-destructive">
+          O estoque registrado não cobre tudo. Dá para marcar assim mesmo: o que falta entra na
+          lista de compras.
+        </p>
+      )}
+
+      {feito && (movimentos.data?.length ?? 0) > 0 && (
+        <ul className="space-y-1 text-sm">
+          {movimentos
+            .data!.filter((m) => m.kind === "servico")
+            .map((m) => (
+              <li key={m.id} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-foreground">{m.supplies?.name}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  saiu {formatarQtd(-m.qty, m.supplies?.unit ?? "")}
+                </span>
+              </li>
+            ))}
+        </ul>
+      )}
+
+      {!feito ? (
+        <Button
+          className="botao-vivo"
+          disabled={mConcluir.isPending || !nivel}
+          onClick={() => mConcluir.mutate()}
+        >
+          {mConcluir.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          Marcar serviço como feito
+        </Button>
+      ) : confirmarDesfazer ? (
+        <div className="space-y-3 bg-card p-4">
+          <p className="text-base text-foreground">
+            Desfazer? Os produtos voltam ao estoque e o serviço fica como não feito.
+          </p>
+          <div className="flex items-center gap-5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => mReabrir.mutate()}
+              disabled={mReabrir.isPending}
+            >
+              {mReabrir.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Desfazer serviço feito
+            </Button>
+            <LinkAcao onClick={() => setConfirmarDesfazer(false)}>Manter</LinkAcao>
+          </div>
+        </div>
+      ) : (
+        <LinkAcao className="text-muted-foreground" onClick={() => setConfirmarDesfazer(true)}>
+          Desfazer serviço feito
+        </LinkAcao>
+      )}
+    </section>
   );
 }
 

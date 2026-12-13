@@ -15,14 +15,14 @@ const exemplos: Exemplo[] = [
   {
     nome: "Fechar um serviço",
     frase:
-      "Fechei com a Dona Marta do Farol, limpeza de dois splits terça às duas da tarde, trezentos reais no Pix.",
+      "Fechei com a Dona Marta do Farol, higienização do sofá de três lugares terça às duas da tarde, trezentos reais no Pix.",
     cartoes: [
       { icone: User, rotulo: "Cliente", titulo: "Marta", detalhe: "Bairro Farol" },
       {
         icone: CalendarDays,
         rotulo: "Agenda",
         titulo: "Terça, 14h",
-        detalhe: "Limpeza de 2 splits",
+        detalhe: "Higienização de sofá 3 lugares",
       },
       {
         icone: Wallet,
@@ -56,14 +56,14 @@ const exemplos: Exemplo[] = [
   },
   {
     nome: "Criar uma rotina",
-    frase: "Manutenção na casa da Ana a cada seis meses, começando em março.",
+    frase: "Impermeabilização do sofá da Ana a cada seis meses, começando em março.",
     cartoes: [
       { icone: User, rotulo: "Cliente", titulo: "Ana", detalhe: "Residência" },
       {
         icone: Repeat,
         rotulo: "Rotina",
         titulo: "A cada 6 meses",
-        detalhe: "Manutenção, a partir de março",
+        detalhe: "Impermeabilização, a partir de março",
       },
       {
         icone: CalendarDays,
