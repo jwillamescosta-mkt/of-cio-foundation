@@ -29,6 +29,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { excluirCliente, listarClientes, salvarCliente } from "@/lib/clientes.functions";
 import { buscarCep, linkMapa, linkWhatsApp } from "@/lib/cep";
 import { maskCEP, maskPhone, onlyDigits } from "@/lib/format";
+import { origensCliente, type OrigemCliente } from "@/lib/orcamento";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
   head: () => ({
@@ -55,6 +56,7 @@ type Formulario = {
   address_city: string;
   address_state: string;
   notes: string;
+  source: OrigemCliente | "";
 };
 
 const vazio: Formulario = {
@@ -69,6 +71,7 @@ const vazio: Formulario = {
   address_city: "",
   address_state: "",
   notes: "",
+  source: "",
 };
 
 const doCliente = (c: Cliente): Formulario => ({
@@ -84,6 +87,7 @@ const doCliente = (c: Cliente): Formulario => ({
   address_city: c.address_city ?? "",
   address_state: c.address_state ?? "",
   notes: c.notes ?? "",
+  source: (c.source as OrigemCliente | null) ?? "",
 });
 
 const lugar = (c: { address_district?: string | null; address_city?: string | null }) =>
@@ -256,7 +260,7 @@ function FichaCliente({
   const aberto = inicial !== null;
 
   const mutacaoSalvar = useMutation({
-    mutationFn: (f: Formulario) => salvar({ data: f }),
+    mutationFn: (f: Formulario) => salvar({ data: { ...f, source: f.source || null } }),
     onSuccess: () => {
       toast.success(editando ? "Cliente atualizado" : "Cliente cadastrado");
       qc.invalidateQueries({ queryKey: ["clientes"] });
@@ -471,6 +475,21 @@ function FichaCliente({
                   </Campo>
                 </div>
               </fieldset>
+
+              <Campo rotulo="Como conheceu a empresa">
+                <select
+                  value={form.source}
+                  onChange={(e) => set("source", e.target.value as Formulario["source"])}
+                  className="h-11 w-full border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:h-9 md:text-sm"
+                >
+                  <option value="">Não informado</option>
+                  {origensCliente.map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
 
               <Campo rotulo="Observações">
                 <Textarea

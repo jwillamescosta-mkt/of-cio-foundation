@@ -68,7 +68,7 @@ A marca não usa vermelho nem cores chamativas. No app, status de dinheiro e age
 
 ## Navegação
 
-- Celular: barra inferior fixa com Hoje, Agenda, microfone (centro), Clientes e Dinheiro. Configurações e Sair ficam no menu do avatar, no cabeçalho.
+- Celular: barra inferior fixa com Hoje, Orçamentos, microfone (centro), Clientes e Dinheiro. A Agenda volta para a barra quando estiver pronta. Configurações e Sair ficam no menu do avatar, no cabeçalho.
 - O item ativo é marcado pelo anel: um pequeno círculo vazado em `--ring` acima do rótulo. No máximo um anel por tela.
 - O microfone é o maior alvo da barra: quadrado, fundo `--primary`.
 - Desktop: menu lateral com os mesmos destinos.
