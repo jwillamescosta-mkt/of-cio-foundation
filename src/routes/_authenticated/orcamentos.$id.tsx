@@ -64,6 +64,7 @@ import {
   pdfOrcamento,
 } from "@/lib/documentos-pdf";
 import { maskPhone, onlyDigits } from "@/lib/format";
+import { useMarcaPdf } from "@/lib/use-marca-pdf";
 
 export const Route = createFileRoute("/_authenticated/orcamentos/$id")({
   head: () => ({
@@ -198,6 +199,7 @@ function Editor({
   detalhe: Detalhe | null;
 }) {
   const navigate = useNavigate();
+  const marca = useMarcaPdf();
   const qc = useQueryClient();
   const salvarFn = useServerFn(salvarOrcamento);
   const statusFn = useServerFn(mudarStatusOrcamento);
@@ -381,18 +383,23 @@ function Editor({
   // PDF -------------------------------------------------------------------
   function gerarPdfOrcamento() {
     const o = detalhe!.orcamento;
-    return pdfOrcamento(empresa, clienteDocumento(cliente), {
-      number: o.number,
-      created_at: o.created_at,
-      levels: niveisOfertados,
-      items: itens,
-      chosen_level_id: escolhido,
-      discount_cents: descontoCentavos,
-      valid_until: validade || null,
-      service_date: dataServico || null,
-      service_address: endereco || null,
-      notes: obs || null,
-    });
+    return pdfOrcamento(
+      empresa,
+      clienteDocumento(cliente),
+      {
+        number: o.number,
+        created_at: o.created_at,
+        levels: niveisOfertados,
+        items: itens,
+        chosen_level_id: escolhido,
+        discount_cents: descontoCentavos,
+        valid_until: validade || null,
+        service_date: dataServico || null,
+        service_address: endereco || null,
+        notes: obs || null,
+      },
+      marca,
+    );
   }
 
   async function enviarOrcamento() {
@@ -1217,6 +1224,7 @@ function LinhaDocumento({
   cliente: Cliente | Detalhe["cliente"] | null;
 }) {
   const obter = useServerFn(obterDocumento);
+  const marca = useMarcaPdf();
   const { data } = useQuery({
     queryKey: ["documento", doc.id],
     queryFn: () => obter({ data: { id: doc.id } }),
@@ -1232,7 +1240,7 @@ function LinhaDocumento({
     const nome = primeiroNome(cliente?.name ?? c.cliente?.name);
     const texto = `${nome ? `Olá, ${nome}. ` : "Olá. "}Segue o ${nomeCurto[kind].toLowerCase()} ${numero(c.number)} da ${c.empresa.name}.`;
     const r = await compartilharPdf(
-      pdfDocumento(c),
+      pdfDocumento(c, marca),
       arquivo(c),
       texto,
       cliente?.phone ?? c.cliente?.phone,
@@ -1264,7 +1272,7 @@ function LinhaDocumento({
       <button
         type="button"
         disabled={!data}
-        onClick={() => data && baixarPdf(pdfDocumento(data.content), arquivo(data.content))}
+        onClick={() => data && baixarPdf(pdfDocumento(data.content, marca), arquivo(data.content))}
         aria-label={`Baixar ${nomeCurto[kind].toLowerCase()}`}
         className="toque flex h-11 w-11 items-center justify-center text-muted-foreground enabled:hover:text-foreground disabled:opacity-40"
       >
