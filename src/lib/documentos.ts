@@ -20,7 +20,13 @@ export const nomeCurto: Record<TipoDocumento, string> = {
   certificado: "Certificado",
 };
 
-export const formasPagamento = ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito", "Transferência"] as const;
+export const formasPagamento = [
+  "Pix",
+  "Dinheiro",
+  "Cartão de débito",
+  "Cartão de crédito",
+  "Transferência",
+] as const;
 
 export type EmpresaDocumento = {
   name: string;
@@ -109,7 +115,9 @@ export function enderecoTexto(e: {
 }) {
   const rua = [e.address_street, e.address_number].filter(Boolean).join(", ");
   const cidade = [e.address_city, e.address_state].filter(Boolean).join("/");
-  return [rua, e.address_complement, e.address_district, cidade].filter(Boolean).join(" - ") || null;
+  return (
+    [rua, e.address_complement, e.address_district, cidade].filter(Boolean).join(" - ") || null
+  );
 }
 
 /** Data AAAA-MM-DD em dd/mm/aaaa, sem passar por fuso horário. */
@@ -137,7 +145,11 @@ export function somarMeses(iso: string, meses: number) {
 }
 
 /** Cláusulas modelo do contrato. A empresa revisa e ajusta antes de usar com clientes. */
-export function clausulasModelo(c: { sinal_cents: number; garantia_dias: number; forma_pagamento: string }) {
+export function clausulasModelo(c: {
+  sinal_cents: number;
+  garantia_dias: number;
+  forma_pagamento: string;
+}) {
   const sinal =
     c.sinal_cents > 0
       ? "O CONTRATANTE paga o sinal informado acima para reservar a data, e o restante na conclusão do serviço."

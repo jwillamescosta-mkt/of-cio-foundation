@@ -18,12 +18,23 @@ export type ItemOrcamento = {
 
 export type StatusOrcamento = "rascunho" | "enviado" | "aprovado" | "recusado";
 
-export const statusOrcamento: Record<StatusOrcamento, { rotulo: string; tom: "neutro" | "aviso" | "ok" | "erro" }> = {
+export const statusOrcamento: Record<
+  StatusOrcamento,
+  { rotulo: string; tom: "neutro" | "aviso" | "ok" | "erro" }
+> = {
   rascunho: { rotulo: "Rascunho", tom: "neutro" },
   enviado: { rotulo: "Enviado", tom: "aviso" },
   aprovado: { rotulo: "Aprovado", tom: "ok" },
   recusado: { rotulo: "Recusado", tom: "erro" },
 };
+
+/** Classe de cor do texto de status. Sempre junto da palavra, nunca sozinha. */
+export const corTom = {
+  neutro: "text-muted-foreground",
+  aviso: "text-warning",
+  ok: "text-success",
+  erro: "text-destructive",
+} as const;
 
 export const origensCliente = [
   { valor: "meta", rotulo: "Instagram ou Facebook" },
@@ -85,7 +96,10 @@ export function centavosParaCampo(c: number | null | undefined) {
 
 /** Texto de campo para centavos: "1.234,5" → 123450. Vazio ou inválido vira 0. */
 export function campoParaCentavos(v: string) {
-  const limpo = (v || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+  const limpo = (v || "")
+    .replace(/[^\d,.-]/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
   const n = Number(limpo);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 }
@@ -108,8 +122,14 @@ export const novoId = () =>
 export const modeloEstofados = {
   niveis: [
     { name: "Só higienização", description: "Limpeza profunda com extração" },
-    { name: "Higienização e impermeabilização", description: "Limpeza mais proteção contra líquidos e manchas" },
-    { name: "Higienização e proteção pet", description: "Limpeza mais tratamento contra odor e pelos de animais" },
+    {
+      name: "Higienização e impermeabilização",
+      description: "Limpeza mais proteção contra líquidos e manchas",
+    },
+    {
+      name: "Higienização e proteção pet",
+      description: "Limpeza mais tratamento contra odor e pelos de animais",
+    },
   ],
   itens: [
     { category: "Sofás", name: "Sofá 2 lugares" },

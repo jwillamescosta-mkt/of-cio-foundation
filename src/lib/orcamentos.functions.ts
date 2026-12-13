@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { empresaDoUsuario } from "@/lib/empresa";
-import { modeloEstofados, type ItemOrcamento, type NivelOrcamento, type StatusOrcamento } from "@/lib/orcamento";
+import {
+  modeloEstofados,
+  type ItemOrcamento,
+  type NivelOrcamento,
+  type StatusOrcamento,
+} from "@/lib/orcamento";
 
 const texto = (max: number) =>
   z
@@ -51,7 +56,10 @@ export const listarTabela = createServerFn({ method: "GET" })
     if (itens.error) throw new Error(itens.error.message);
     return {
       niveis: niveis.data ?? [],
-      itens: (itens.data ?? []).map((i) => ({ ...i, prices: (i.prices ?? {}) as Record<string, number> })),
+      itens: (itens.data ?? []).map((i) => ({
+        ...i,
+        prices: (i.prices ?? {}) as Record<string, number>,
+      })),
     };
   });
 
@@ -63,8 +71,14 @@ export const criarTabelaModelo = createServerFn({ method: "POST" })
     const { orgId } = await empresaDoUsuario(supabase, userId);
 
     const [{ count: qtdNiveis }, { count: qtdItens }] = await Promise.all([
-      supabase.from("service_levels").select("id", { count: "exact", head: true }).eq("org_id", orgId),
-      supabase.from("catalog_items").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+      supabase
+        .from("service_levels")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", orgId),
+      supabase
+        .from("catalog_items")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", orgId),
     ]);
     if ((qtdNiveis ?? 0) > 0 || (qtdItens ?? 0) > 0) {
       throw new Error("Sua tabela já tem itens. O modelo só entra numa tabela vazia.");
@@ -77,7 +91,9 @@ export const criarTabelaModelo = createServerFn({ method: "POST" })
 
     const { error: e2 } = await supabase
       .from("catalog_items")
-      .insert(modeloEstofados.itens.map((n, i) => ({ ...n, org_id: orgId, position: i, prices: {} })));
+      .insert(
+        modeloEstofados.itens.map((n, i) => ({ ...n, org_id: orgId, position: i, prices: {} })),
+      );
     if (e2) throw new Error(e2.message);
     return { ok: true };
   });
@@ -100,7 +116,11 @@ export const salvarNivel = createServerFn({ method: "POST" })
     const { orgId } = await empresaDoUsuario(supabase, userId);
     const { id, ...campos } = data;
     if (id) {
-      const { error } = await supabase.from("service_levels").update(campos).eq("id", id).eq("org_id", orgId);
+      const { error } = await supabase
+        .from("service_levels")
+        .update(campos)
+        .eq("id", id)
+        .eq("org_id", orgId);
       if (error) throw new Error(error.message);
       return { id };
     }
@@ -124,7 +144,11 @@ export const excluirNivel = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { orgId } = await empresaDoUsuario(supabase, userId);
-    const { error } = await supabase.from("service_levels").delete().eq("id", data.id).eq("org_id", orgId);
+    const { error } = await supabase
+      .from("service_levels")
+      .delete()
+      .eq("id", data.id)
+      .eq("org_id", orgId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -148,7 +172,11 @@ export const salvarItemTabela = createServerFn({ method: "POST" })
     const { orgId } = await empresaDoUsuario(supabase, userId);
     const { id, ...campos } = data;
     if (id) {
-      const { error } = await supabase.from("catalog_items").update(campos).eq("id", id).eq("org_id", orgId);
+      const { error } = await supabase
+        .from("catalog_items")
+        .update(campos)
+        .eq("id", id)
+        .eq("org_id", orgId);
       if (error) throw new Error(error.message);
       return { id };
     }
@@ -171,7 +199,11 @@ export const excluirItemTabela = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { orgId } = await empresaDoUsuario(supabase, userId);
-    const { error } = await supabase.from("catalog_items").delete().eq("id", data.id).eq("org_id", orgId);
+    const { error } = await supabase
+      .from("catalog_items")
+      .delete()
+      .eq("id", data.id)
+      .eq("org_id", orgId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -340,7 +372,11 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
       if (atual.status === "aprovado") {
         throw new Error("Orçamento aprovado não pode ser alterado. Faça uma cópia para mudar.");
       }
-      const { error } = await supabase.from("quotes").update(registro).eq("id", id).eq("org_id", orgId);
+      const { error } = await supabase
+        .from("quotes")
+        .update(registro)
+        .eq("id", id)
+        .eq("org_id", orgId);
       if (error) throw new Error(error.message);
       return { id };
     }
@@ -437,7 +473,8 @@ export const excluirOrcamento = createServerFn({ method: "POST" })
       .select("id", { count: "exact", head: true })
       .eq("quote_id", data.id)
       .eq("org_id", orgId);
-    if ((count ?? 0) > 0) throw new Error("Este orçamento já tem documentos emitidos e não pode ser excluído.");
+    if ((count ?? 0) > 0)
+      throw new Error("Este orçamento já tem documentos emitidos e não pode ser excluído.");
     const { data: apagado, error } = await supabase
       .from("quotes")
       .delete()

@@ -34,7 +34,8 @@ const numero = (n: number) => String(n).padStart(4, "0");
 function documentoEmpresa(e: EmpresaDocumento) {
   if (!e.document_number) return null;
   const d = e.document_number.replace(/\D+/g, "");
-  if (d.length === 14) return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
+  if (d.length === 14)
+    return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
   if (d.length === 11) return `CPF ${d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}`;
   return e.document_number;
 }
@@ -42,7 +43,8 @@ function documentoEmpresa(e: EmpresaDocumento) {
 function documentoCliente(c: ClienteDocumento) {
   if (!c.document_number) return null;
   const d = c.document_number.replace(/\D+/g, "");
-  if (d.length === 14) return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
+  if (d.length === 14)
+    return `CNPJ ${d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")}`;
   if (d.length === 11) return `CPF ${d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}`;
   return c.document_number;
 }
@@ -58,7 +60,9 @@ function telefone(t: string | null | undefined) {
 function enderecoEmpresa(e: EmpresaDocumento) {
   const rua = [e.address_street, e.address_number].filter(Boolean).join(", ");
   const cidade = [e.address_city, e.address_state].filter(Boolean).join("/");
-  return [rua, e.address_complement, e.address_district, cidade].filter(Boolean).join(" - ") || null;
+  return (
+    [rua, e.address_complement, e.address_district, cidade].filter(Boolean).join(" - ") || null
+  );
 }
 
 /** Escreve de cima para baixo e abre página nova quando o espaço acaba. */
@@ -79,14 +83,28 @@ class Escritor {
     this.y += altura;
   }
 
-  paragrafo(texto: string, o: { tamanho?: number; negrito?: boolean; cinza?: boolean; x?: number; largura?: number; entre?: number } = {}) {
+  paragrafo(
+    texto: string,
+    o: {
+      tamanho?: number;
+      negrito?: boolean;
+      cinza?: boolean;
+      x?: number;
+      largura?: number;
+      entre?: number;
+    } = {},
+  ) {
     const tamanho = o.tamanho ?? 10;
     const x = o.x ?? ESQ;
     const largura = o.largura ?? DIR - x;
     const altura = tamanho * 1.45;
     for (const linha of quebrarTexto(texto, tamanho, largura, o.negrito)) {
       this.espaco(altura);
-      this.pdf.texto(x, this.y + tamanho, linha, { tamanho, negrito: o.negrito, cor: o.cinza ? CINZA : undefined });
+      this.pdf.texto(x, this.y + tamanho, linha, {
+        tamanho,
+        negrito: o.negrito,
+        cor: o.cinza ? CINZA : undefined,
+      });
       this.y += altura;
     }
     this.y += o.entre ?? 0;
@@ -105,7 +123,11 @@ class Escritor {
   par(rotulo: string, valor: string, o: { negrito?: boolean; tamanho?: number } = {}) {
     const tamanho = o.tamanho ?? 10;
     this.espaco(tamanho * 1.6);
-    this.pdf.texto(ESQ, this.y + tamanho, rotulo, { tamanho, negrito: o.negrito, cor: o.negrito ? undefined : CINZA });
+    this.pdf.texto(ESQ, this.y + tamanho, rotulo, {
+      tamanho,
+      negrito: o.negrito,
+      cor: o.negrito ? undefined : CINZA,
+    });
     this.pdf.textoDireita(DIR, this.y + tamanho, valor, { tamanho, negrito: o.negrito });
     this.y += tamanho * 1.6;
   }
@@ -122,14 +144,22 @@ class Escritor {
       this.pdf.naPagina(i, () => {
         this.pdf.linha(ESQ, A4.altura - 44, DIR, A4.altura - 44);
         this.pdf.texto(ESQ, A4.altura - 30, this.rodape, { tamanho: 8, cor: CINZA });
-        this.pdf.textoDireita(DIR, A4.altura - 30, `Página ${i + 1} de ${total}`, { tamanho: 8, cor: CINZA });
+        this.pdf.textoDireita(DIR, A4.altura - 30, `Página ${i + 1} de ${total}`, {
+          tamanho: 8,
+          cor: CINZA,
+        });
       });
     }
     return this.pdf.gerar(titulo);
   }
 }
 
-function cabecalho(w: Escritor, empresa: EmpresaDocumento, titulo: string, linhasDireita: string[]) {
+function cabecalho(
+  w: Escritor,
+  empresa: EmpresaDocumento,
+  titulo: string,
+  linhasDireita: string[],
+) {
   const larguraEsq = LARGURA - 180;
   const yInicio = w.y;
   w.paragrafo(empresa.name || "Empresa", { tamanho: 15, negrito: true, largura: larguraEsq });
@@ -161,14 +191,21 @@ function blocoCliente(w: Escritor, rotulo: string, cliente: ClienteDocumento | n
     return;
   }
   w.paragrafo(cliente.name, { tamanho: 11, negrito: true });
-  const extras = [documentoCliente(cliente), telefone(cliente.phone), cliente.email].filter(Boolean).join("   ");
+  const extras = [documentoCliente(cliente), telefone(cliente.phone), cliente.email]
+    .filter(Boolean)
+    .join("   ");
   if (extras) w.paragrafo(extras, { tamanho: 9, cinza: true });
   if (cliente.endereco) w.paragrafo(cliente.endereco, { tamanho: 9, cinza: true });
   w.pular(6);
 }
 
 /** Tabela de peças. Uma coluna de valor por opção oferecida. */
-function tabelaItens(w: Escritor, itens: ItemOrcamento[], niveis: NivelOrcamento[], escolhido: string | null) {
+function tabelaItens(
+  w: Escritor,
+  itens: ItemOrcamento[],
+  niveis: NivelOrcamento[],
+  escolhido: string | null,
+) {
   const colsValor = niveis.length;
   const larguraValor = colsValor === 1 ? 110 : colsValor === 2 ? 100 : 88;
   const xQtd = DIR - colsValor * larguraValor - 44;
@@ -176,7 +213,9 @@ function tabelaItens(w: Escritor, itens: ItemOrcamento[], niveis: NivelOrcamento
 
   // Cabeçalho da tabela: nomes das opções podem quebrar em duas linhas
   const tamCab = 8;
-  const nomesCab = niveis.map((n) => quebrarTexto(n.name, tamCab, larguraValor - 8, true).slice(0, 3));
+  const nomesCab = niveis.map((n) =>
+    quebrarTexto(n.name, tamCab, larguraValor - 8, true).slice(0, 3),
+  );
   const linhasCab = Math.max(1, ...nomesCab.map((l) => l.length));
   const alturaCab = linhasCab * 10 + 8;
   w.espaco(alturaCab + 20);
@@ -226,7 +265,11 @@ function totaisPorNivel(
   const linhas: [string, (n: NivelOrcamento) => string, boolean][] = [];
   if (desconto > 0) {
     linhas.push(["Subtotal", (n) => reais(subtotalNivel(itens, n.id)), false]);
-    linhas.push(["Desconto", (n) => `- ${reais(Math.min(desconto, subtotalNivel(itens, n.id)))}`, false]);
+    linhas.push([
+      "Desconto",
+      (n) => `- ${reais(Math.min(desconto, subtotalNivel(itens, n.id)))}`,
+      false,
+    ]);
   }
   linhas.push(["Total", (n) => reais(totalNivel(itens, n.id, desconto)), true]);
   for (const [rotulo, valor, negrito] of linhas) {
@@ -258,7 +301,11 @@ export type OrcamentoParaPdf = {
 };
 
 /** PDF do orçamento para mandar ao cliente. Mostra as opções lado a lado (até três por tabela). */
-export function pdfOrcamento(empresa: EmpresaDocumento, cliente: ClienteDocumento | null, o: OrcamentoParaPdf) {
+export function pdfOrcamento(
+  empresa: EmpresaDocumento,
+  cliente: ClienteDocumento | null,
+  o: OrcamentoParaPdf,
+) {
   const w = new Escritor(`${empresa.name} | Orçamento ${numero(o.number)}`);
   cabecalho(w, empresa, `Orçamento ${numero(o.number)}`, [
     `Emitido em ${dataBR(o.created_at)}`,
@@ -299,10 +346,13 @@ export function pdfOrcamento(empresa: EmpresaDocumento, cliente: ClienteDocument
     const n = o.levels.find((l) => l.id === o.chosen_level_id);
     if (n) {
       w.pular(8);
-      w.paragrafo(`Opção escolhida: ${n.name}, total de ${reais(totalNivel(o.items, n.id, o.discount_cents))}.`, {
-        tamanho: 10,
-        negrito: true,
-      });
+      w.paragrafo(
+        `Opção escolhida: ${n.name}, total de ${reais(totalNivel(o.items, n.id, o.discount_cents))}.`,
+        {
+          tamanho: 10,
+          negrito: true,
+        },
+      );
     }
   }
 
@@ -320,9 +370,52 @@ export function pdfOrcamento(empresa: EmpresaDocumento, cliente: ClienteDocument
 
 /** Valor em reais por extenso, para o recibo. */
 export function porExtenso(centavos: number) {
-  const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
-  const dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
-  const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+  const unidades = [
+    "",
+    "um",
+    "dois",
+    "três",
+    "quatro",
+    "cinco",
+    "seis",
+    "sete",
+    "oito",
+    "nove",
+    "dez",
+    "onze",
+    "doze",
+    "treze",
+    "quatorze",
+    "quinze",
+    "dezesseis",
+    "dezessete",
+    "dezoito",
+    "dezenove",
+  ];
+  const dezenas = [
+    "",
+    "",
+    "vinte",
+    "trinta",
+    "quarenta",
+    "cinquenta",
+    "sessenta",
+    "setenta",
+    "oitenta",
+    "noventa",
+  ];
+  const centenas = [
+    "",
+    "cento",
+    "duzentos",
+    "trezentos",
+    "quatrocentos",
+    "quinhentos",
+    "seiscentos",
+    "setecentos",
+    "oitocentos",
+    "novecentos",
+  ];
   const ate999 = (n: number): string => {
     if (n === 0) return "";
     if (n === 100) return "cem";
@@ -353,7 +446,8 @@ export function porExtenso(centavos: number) {
   const r = Math.floor(centavos / 100);
   const c = centavos % 100;
   const partes: string[] = [];
-  if (r) partes.push(`${inteiro(r)}${r % 1_000_000 === 0 ? " de" : ""} ${r === 1 ? "real" : "reais"}`);
+  if (r)
+    partes.push(`${inteiro(r)}${r % 1_000_000 === 0 ? " de" : ""} ${r === 1 ? "real" : "reais"}`);
   if (c) partes.push(`${ate999(c)} ${c === 1 ? "centavo" : "centavos"}`);
   return partes.length ? partes.join(" e ") : "zero real";
 }
@@ -374,13 +468,16 @@ export function pdfDocumento(d: ConteudoDocumento) {
     `Orçamento ${numero(orcamento.number)}`,
     ...(d.version > 1 ? [`Versão ${d.version}`] : []),
   ]);
-  if (d.kind !== "recibo") w.paragrafo(nomeDocumento[d.kind], { tamanho: 13, negrito: true, entre: 8 });
+  if (d.kind !== "recibo")
+    w.paragrafo(nomeDocumento[d.kind], { tamanho: 13, negrito: true, entre: 8 });
 
   if (d.kind === "contrato") {
     const c = d.campos;
     w.paragrafo("CONTRATADA", { tamanho: 8.5, cinza: true });
     w.paragrafo(
-      [empresa.legal_name || empresa.name, documentoEmpresa(empresa), enderecoEmpresa(empresa)].filter(Boolean).join(", "),
+      [empresa.legal_name || empresa.name, documentoEmpresa(empresa), enderecoEmpresa(empresa)]
+        .filter(Boolean)
+        .join(", "),
       { tamanho: 10, entre: 8 },
     );
     blocoCliente(w, "CONTRATANTE", cliente);
@@ -388,14 +485,18 @@ export function pdfDocumento(d: ConteudoDocumento) {
     w.titulo("Serviço");
     if (orcamento.nivel) {
       w.paragrafo(orcamento.nivel.name, { tamanho: 10, negrito: true });
-      if (orcamento.nivel.description) w.paragrafo(orcamento.nivel.description, { tamanho: 9.5, cinza: true });
+      if (orcamento.nivel.description)
+        w.paragrafo(orcamento.nivel.description, { tamanho: 9.5, cinza: true });
       w.pular(4);
     }
     for (const l of orcamento.itens) {
-      w.par(`${String(l.qty).replace(".", ",")} x ${l.name}`, reais(l.total_cents), { tamanho: 9.5 });
+      w.par(`${String(l.qty).replace(".", ",")} x ${l.name}`, reais(l.total_cents), {
+        tamanho: 9.5,
+      });
     }
     w.pular(4);
-    if (orcamento.discount_cents > 0) w.par("Desconto", `- ${reais(orcamento.discount_cents)}`, { tamanho: 9.5 });
+    if (orcamento.discount_cents > 0)
+      w.par("Desconto", `- ${reais(orcamento.discount_cents)}`, { tamanho: 9.5 });
     w.par("Valor total", reais(c.valor_cents), { negrito: true });
     if (c.sinal_cents > 0) {
       w.par("Sinal para reservar a data", reais(c.sinal_cents), { tamanho: 9.5 });
@@ -464,15 +565,18 @@ export function pdfDocumento(d: ConteudoDocumento) {
     { tamanho: 11, entre: 6 },
   );
   w.titulo("Peças atendidas");
-  for (const l of orcamento.itens) w.paragrafo(`${String(l.qty).replace(".", ",")} x ${l.name}`, { tamanho: 10 });
+  for (const l of orcamento.itens)
+    w.paragrafo(`${String(l.qty).replace(".", ",")} x ${l.name}`, { tamanho: 10 });
   if (c.produtos) {
     w.titulo("Produtos e processo");
     w.paragrafo(c.produtos, { tamanho: 9.5 });
   }
   w.titulo("Garantia");
   w.par("Prazo de garantia", `${c.garantia_dias} dias`, { tamanho: 9.5 });
-  if (c.garantia_dias > 0) w.par("Válida até", dataBR(somarDias(c.data_servico, c.garantia_dias)), { tamanho: 9.5 });
-  if (c.retorno_sugerido) w.par("Próxima higienização sugerida", dataBR(c.retorno_sugerido), { tamanho: 9.5 });
+  if (c.garantia_dias > 0)
+    w.par("Válida até", dataBR(somarDias(c.data_servico, c.garantia_dias)), { tamanho: 9.5 });
+  if (c.retorno_sugerido)
+    w.par("Próxima higienização sugerida", dataBR(c.retorno_sugerido), { tamanho: 9.5 });
   if (c.observacoes) {
     w.titulo("Observações e cuidados");
     w.paragrafo(c.observacoes, { tamanho: 9.5 });

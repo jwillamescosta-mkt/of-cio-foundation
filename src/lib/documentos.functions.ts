@@ -77,7 +77,9 @@ export const emitirDocumento = createServerFn({ method: "POST" })
 
     const { data: q, error } = await supabase
       .from("quotes")
-      .select("id, number, status, client_id, levels, items, chosen_level_id, discount_cents, service_date, service_address")
+      .select(
+        "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, service_date, service_address",
+      )
       .eq("id", data.quote_id)
       .eq("org_id", orgId)
       .maybeSingle();
@@ -139,7 +141,8 @@ export const emitirDocumento = createServerFn({ method: "POST" })
     let valor: number | null;
     if (data.kind === "contrato") {
       const c = data.campos;
-      if (c.sinal_cents > orcamento.total_cents) throw new Error("O sinal não pode passar do valor total.");
+      if (c.sinal_cents > orcamento.total_cents)
+        throw new Error("O sinal não pode passar do valor total.");
       campos = {
         valor_cents: orcamento.total_cents,
         sinal_cents: c.sinal_cents,
