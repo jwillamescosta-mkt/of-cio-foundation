@@ -6,7 +6,6 @@ import {
   Users,
   Wallet,
   FileText,
-  Receipt,
   Calculator,
   Settings,
   LogOut,
@@ -28,7 +27,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Mesmos destinos da barra inferior do celular, mais os que ainda não existem.
+// Mesmos destinos da barra inferior do celular. Recibo, contrato e certificado saem do
+// orçamento aprovado, por isso não têm item próprio. Um item com enabled: false aparece
+// como "em breve".
 const mainItems = [
   { title: "Hoje", url: "/dashboard", icon: Home, enabled: true },
   { title: "Agenda", url: "/agenda", icon: CalendarDays, enabled: true },
@@ -36,7 +37,6 @@ const mainItems = [
   { title: "Dinheiro", url: "/dinheiro", icon: Wallet, enabled: true },
   { title: "Estoque", url: "/estoque", icon: Package, enabled: true },
   { title: "Orçamentos", url: "/orcamentos", icon: FileText, enabled: true },
-  { title: "Recibos", url: "/recibos", icon: Receipt, enabled: false },
   { title: "Imposto 2027", url: "/calculadora", icon: Calculator, enabled: true },
 ] as const;
 
