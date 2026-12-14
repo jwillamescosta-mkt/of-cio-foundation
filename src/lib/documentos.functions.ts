@@ -11,9 +11,11 @@ import {
   type ConteudoDocumento,
   type OrcamentoDocumento,
 } from "@/lib/documentos";
+import { unidadeCobranca } from "@/lib/medidas";
 import {
   precoNoNivel,
   subtotalNivel,
+  totalItem,
   totalNivel,
   type ItemOrcamento,
   type NivelOrcamento,
@@ -117,7 +119,9 @@ export const emitirDocumento = createServerFn({ method: "POST" })
         name: i.name,
         qty: i.qty,
         unit_cents: precoNoNivel(i, nivel.id),
-        total_cents: precoNoNivel(i, nivel.id) * i.qty,
+        total_cents: totalItem(i, nivel.id),
+        unit: unidadeCobranca(i.unit),
+        medidas: i.medidas ?? null,
       })),
       subtotal_cents: subtotalNivel(itens, nivel.id),
       discount_cents: q.discount_cents,

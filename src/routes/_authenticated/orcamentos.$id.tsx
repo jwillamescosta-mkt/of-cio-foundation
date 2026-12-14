@@ -38,17 +38,30 @@ import { consumoDoOrcamento, custoDoOrcamento, formatarQtd } from "@/lib/estoque
 import {
   campoParaCentavos,
   centavosParaCampo,
+  comQuantidadeDasMedidas,
   corTom,
   novoId,
   precoNoNivel,
   reais,
   statusOrcamento,
   subtotalNivel,
+  totalItem,
   totalNivel,
   type ItemOrcamento,
   type NivelOrcamento,
   type StatusOrcamento,
 } from "@/lib/orcamento";
+import {
+  campoParaMm,
+  infoUnidade,
+  medidasCompletas,
+  mmParaCampo,
+  textoMedidas,
+  textoQuantidade,
+  unidadeCobranca,
+  unidadesCobranca,
+  type MedidasItem,
+} from "@/lib/medidas";
 import {
   clausulasModelo,
   dataBR,
@@ -263,7 +276,23 @@ function Editor({
 
   // Item ---------------------------------------------------------------
   function adicionarDaTabela(cat: Tabela["itens"][number]) {
+    const unit = unidadeCobranca(cat.unit);
     setItens((lista) => {
+      // Item por metro ou m²: cada toque é uma linha nova, com as próprias medidas
+      if (unit !== "un") {
+        return [
+          ...lista,
+          {
+            id: novoId(),
+            catalog_item_id: cat.id,
+            name: cat.name,
+            qty: 0,
+            prices: { ...cat.prices },
+            unit,
+            medidas: { repeticoes: 1 },
+          },
+        ];
+      }
       const existente = lista.find((i) => i.catalog_item_id === cat.id);
       if (existente) return lista.map((i) => (i === existente ? { ...i, qty: i.qty + 1 } : i));
       return [
@@ -296,7 +325,7 @@ function Editor({
   }
 
   function mudarItem(id: string, mudar: (i: ItemOrcamento) => ItemOrcamento) {
-    setItens((l) => l.map((i) => (i.id === id ? mudar(i) : i)));
+    setItens((l) => l.map((i) => (i.id === id ? comQuantidadeDasMedidas(mudar(i)) : i)));
     setSujo(true);
     setErros([]);
   }
@@ -334,7 +363,10 @@ function Editor({
     if (niveisOfertados.length === 0) e.push("Ofereça ao menos uma opção de serviço.");
     if (itens.length === 0) e.push("Coloque ao menos uma peça.");
     if (itens.some((i) => !i.name.trim())) e.push("Toda peça precisa de nome.");
-    if (itens.some((i) => !(i.qty > 0))) e.push("Toda peça precisa de quantidade maior que zero.");
+    const semMedida = itens.filter((i) => !medidasCompletas(i.unit, i.medidas));
+    for (const i of semMedida) e.push(`Informe as medidas de ${i.name || "uma peça"}.`);
+    if (itens.some((i) => medidasCompletas(i.unit, i.medidas) && !(i.qty > 0)))
+      e.push("Toda peça precisa de quantidade maior que zero.");
     return e;
   }
 
@@ -549,6 +581,8 @@ function Editor({
         <ul className="space-y-1">
           {itens.map((item) => {
             const faltaPreco = niveisOfertados.some((n) => !precoNoNivel(item, n.id));
+            const unidade = unidadeCobranca(item.unit);
+            const porMedida = unidade !== "un";
             return (
               <li key={item.id} className="bg-card px-4 py-3">
                 <div className="flex items-start gap-3">
@@ -566,23 +600,40 @@ function Editor({
                         placeholder="Nome da peça"
                       />
                     )}
+                    {porMedida && item.qty > 0 && (
+                      <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+                        {textoMedidas(unidade, item.medidas)} ={" "}
+                        <span className="text-foreground">
+                          {textoQuantidade(item.qty, unidade)}
+                        </span>
+                      </p>
+                    )}
                     <p className="mt-1 text-sm tabular-nums text-muted-foreground">
                       {niveisOfertados.length === 1
-                        ? reais(precoNoNivel(item, niveisOfertados[0].id) * item.qty)
-                        : niveisOfertados
-                            .map((n) => reais(precoNoNivel(item, n.id) * item.qty))
-                            .join(" / ")}
+                        ? reais(totalItem(item, niveisOfertados[0].id))
+                        : niveisOfertados.map((n) => reais(totalItem(item, n.id))).join(" / ")}
                     </p>
                     {faltaPreco && (
                       <p className="text-sm text-warning">Falta preço em alguma opção</p>
                     )}
                   </div>
-                  <Quantidade
-                    valor={item.qty}
-                    disabled={bloqueado}
-                    aoMudar={(q) => mudarItem(item.id, (i) => ({ ...i, qty: q }))}
-                  />
+                  {!porMedida && (
+                    <Quantidade
+                      valor={item.qty}
+                      disabled={bloqueado}
+                      aoMudar={(q) => mudarItem(item.id, (i) => ({ ...i, qty: q }))}
+                    />
+                  )}
                 </div>
+                {porMedida && !bloqueado && (
+                  <CamposMedidas
+                    idLinha={item.id}
+                    nome={item.name}
+                    unidade={unidade}
+                    medidas={item.medidas ?? {}}
+                    aoMudar={(m) => mudarItem(item.id, (i) => ({ ...i, medidas: m }))}
+                  />
+                )}
                 {!bloqueado && (
                   <div className="mt-1 flex items-center gap-5">
                     <LinkAcao
@@ -602,10 +653,37 @@ function Editor({
                 )}
                 {abertoPreco === item.id && (
                   <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {!item.catalog_item_id && (
+                      <Campo
+                        rotulo="Cobrar por"
+                        htmlFor={`unidade-${item.id}`}
+                        className="sm:col-span-2"
+                      >
+                        <select
+                          id={`unidade-${item.id}`}
+                          className={classeSelect}
+                          value={unidade}
+                          onChange={(e) => {
+                            const nova = unidadeCobranca(e.target.value);
+                            mudarItem(item.id, (i) =>
+                              nova === "un"
+                                ? { ...i, unit: "un", medidas: null, qty: Math.max(1, i.qty) }
+                                : { ...i, unit: nova, medidas: { repeticoes: 1 } },
+                            );
+                          }}
+                        >
+                          {unidadesCobranca.map((u) => (
+                            <option key={u.valor} value={u.valor}>
+                              {u.rotulo}
+                            </option>
+                          ))}
+                        </select>
+                      </Campo>
+                    )}
                     {niveisOfertados.map((n) => (
                       <PrecoItem
                         key={n.id}
-                        rotulo={`${n.name}, por unidade`}
+                        rotulo={`${n.name}, ${infoUnidade(unidade).porUnidade}`}
                         centavos={item.prices[n.id] ?? 0}
                         aoMudar={(c) =>
                           mudarItem(item.id, (i) => {
@@ -1166,6 +1244,123 @@ function Quantidade({
   );
 }
 
+/**
+ * Medidas de uma linha cobrada por metro linear ou metro quadrado.
+ * O texto do campo fica como a pessoa digitou até sair do campo; a medida
+ * entendida e a quantidade aparecem na linha da peça, para conferir antes de mandar.
+ */
+function CamposMedidas({
+  idLinha,
+  nome,
+  unidade,
+  medidas,
+  aoMudar,
+}: {
+  idLinha: string;
+  nome: string;
+  unidade: "m" | "m2";
+  medidas: MedidasItem;
+  aoMudar: (m: MedidasItem) => void;
+}) {
+  const campos: Array<{ chave: "largura_mm" | "altura_mm" | "comprimento_mm"; rotulo: string }> =
+    unidade === "m2"
+      ? [
+          { chave: "largura_mm", rotulo: "Largura (m)" },
+          { chave: "altura_mm", rotulo: "Altura (m)" },
+        ]
+      : [{ chave: "comprimento_mm", rotulo: "Comprimento (m)" }];
+  return (
+    <fieldset className="mt-3">
+      <legend className="sr-only">Medidas de {nome || "peça"}</legend>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {campos.map((c) => (
+          <CampoMedida
+            key={c.chave}
+            id={`${c.chave}-${idLinha}`}
+            rotulo={c.rotulo}
+            mm={medidas[c.chave] ?? 0}
+            aoMudar={(mm) => aoMudar({ ...medidas, [c.chave]: mm || null })}
+          />
+        ))}
+        <CampoRepeticoes
+          id={`repeticoes-${idLinha}`}
+          valor={medidas.repeticoes ?? 1}
+          aoMudar={(n) => aoMudar({ ...medidas, repeticoes: n })}
+        />
+      </div>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        Em metros, com vírgula: 2,40. Também vale 240 (centímetros).
+      </p>
+    </fieldset>
+  );
+}
+
+/** Quantas vezes a mesma medida se repete. Campo vazio enquanto digita conta como 1. */
+function CampoRepeticoes({
+  id,
+  valor,
+  aoMudar,
+}: {
+  id: string;
+  valor: number;
+  aoMudar: (n: number) => void;
+}) {
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => {
+    setTexto((atual) => (atual === "" && valor === 1 ? atual : String(valor)));
+  }, [valor]);
+  return (
+    <Campo rotulo="Repetições" htmlFor={id}>
+      <Input
+        id={id}
+        inputMode="numeric"
+        value={texto}
+        onChange={(e) => {
+          const t = e.target.value.replace(/\D/g, "").slice(0, 3);
+          setTexto(t);
+          aoMudar(Math.max(1, Number(t) || 1));
+        }}
+        onBlur={() => setTexto(String(valor))}
+      />
+    </Campo>
+  );
+}
+
+function CampoMedida({
+  id,
+  rotulo,
+  mm,
+  aoMudar,
+}: {
+  id: string;
+  rotulo: string;
+  mm: number;
+  aoMudar: (mm: number) => void;
+}) {
+  const [texto, setTexto] = useState(mmParaCampo(mm));
+  useEffect(() => {
+    // Atualiza o campo só quando a medida mudou por fora (não enquanto digita)
+    setTexto((atual) => (campoParaMm(atual) === mm ? atual : mmParaCampo(mm)));
+  }, [mm]);
+  const entendido = campoParaMm(texto);
+  return (
+    <Campo rotulo={rotulo} htmlFor={id}>
+      <Input
+        id={id}
+        inputMode="decimal"
+        placeholder="0,00"
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          aoMudar(campoParaMm(e.target.value));
+        }}
+        onBlur={() => entendido > 0 && setTexto(mmParaCampo(entendido))}
+        aria-invalid={texto.trim() !== "" && entendido === 0}
+      />
+    </Campo>
+  );
+}
+
 function PrecoItem({
   rotulo,
   centavos,
@@ -1230,7 +1425,7 @@ function FolhaPecas({
       aberta={aberta}
       aoFechar={aoFechar}
       titulo="Adicionar peça"
-      descricao="Toque para colocar no orçamento. Toque de novo para somar mais uma."
+      descricao="Toque para colocar no orçamento. Toque de novo para somar mais uma. Item cobrado por metro ganha uma linha nova para cada medida."
       rodape={
         <Button className="botao-vivo" onClick={aoFechar}>
           Pronto
@@ -1263,7 +1458,9 @@ function FolhaPecas({
           <p className="text-sm text-muted-foreground">{cat}</p>
           <ul className="space-y-1">
             {lista.map((i) => {
-              const qtd = itens.find((x) => x.catalog_item_id === i.id)?.qty ?? 0;
+              const porMedida = unidadeCobranca(i.unit) !== "un";
+              const linhas = itens.filter((x) => x.catalog_item_id === i.id);
+              const qtd = porMedida ? linhas.length : (linhas[0]?.qty ?? 0);
               return (
                 <li key={i.id}>
                   <button
@@ -1271,10 +1468,19 @@ function FolhaPecas({
                     onClick={() => aoAdicionar(i)}
                     className="flex min-h-11 w-full items-center gap-3 bg-card px-3 py-2 text-left transition-colors hover:bg-accent"
                   >
-                    <span className="flex-1 text-base text-foreground md:text-sm">{i.name}</span>
+                    <span className="flex-1 text-base text-foreground md:text-sm">
+                      {i.name}
+                      {porMedida && (
+                        <span className="block text-sm text-muted-foreground">
+                          Cobrado {infoUnidade(i.unit).porUnidade}
+                        </span>
+                      )}
+                    </span>
                     {qtd > 0 ? (
                       <span className="text-sm tabular-nums text-success">
-                        {qtdTexto(qtd)} no orçamento
+                        {porMedida
+                          ? `${qtd} ${qtd === 1 ? "medida" : "medidas"} no orçamento`
+                          : `${qtdTexto(qtd)} no orçamento`}
                       </span>
                     ) : (
                       <Plus className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />

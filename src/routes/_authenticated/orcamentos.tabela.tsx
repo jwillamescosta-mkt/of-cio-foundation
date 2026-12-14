@@ -17,6 +17,13 @@ import {
   salvarNivel,
 } from "@/lib/orcamentos.functions";
 import { campoParaCentavos, centavosParaCampo, reais } from "@/lib/orcamento";
+import {
+  infoUnidade,
+  unidadeCobranca,
+  unidadesCobranca,
+  type UnidadeCobranca,
+} from "@/lib/medidas";
+import { modelosTabela, type NomeModeloTabela } from "@/lib/modelos-tabela";
 import { listarInsumos, salvarConsumoItem } from "@/lib/estoque.functions";
 import {
   campoParaQtd,
@@ -59,9 +66,9 @@ function TabelaPage() {
   const [itemAberto, setItemAberto] = useState<Partial<Item> | null>(null);
 
   const modelo = useMutation({
-    mutationFn: () => criarModelo(),
-    onSuccess: () => {
-      toast.success("Tabela de estofados criada", {
+    mutationFn: (nome: NomeModeloTabela) => criarModelo({ data: { modelo: nome } }),
+    onSuccess: (_r, nome) => {
+      toast.success(`Tabela de ${nome === "marcenaria" ? "marcenaria" : "estofados"} criada`, {
         description: "Agora coloque os seus preços em cada peça.",
       });
       qc.invalidateQueries({ queryKey: ["tabela"] });
@@ -113,18 +120,24 @@ function TabelaPage() {
           <Tags className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
           <h3 className="mt-4 text-[17px] font-medium text-foreground">Sua tabela está vazia</h3>
           <p className="mt-1 max-w-md text-base text-muted-foreground">
-            Comece pela tabela de estofados: três opções de serviço e as peças mais comuns. Você só
-            coloca os preços.
+            Comece por uma tabela pronta: três opções de serviço e os itens mais comuns do seu ramo.
+            Você só coloca os preços.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-5">
-            <Button
-              className="botao-vivo"
-              onClick={() => modelo.mutate()}
-              disabled={modelo.isPending}
-            >
-              {modelo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Usar a tabela de estofados
-            </Button>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {(Object.keys(modelosTabela) as NomeModeloTabela[]).map((nome, i) => (
+              <Button
+                key={nome}
+                variant={i === 0 ? "default" : "outline"}
+                className={i === 0 ? "botao-vivo" : undefined}
+                onClick={() => modelo.mutate(nome)}
+                disabled={modelo.isPending}
+              >
+                {modelo.isPending && modelo.variables === nome && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                Usar a tabela de {nome === "marcenaria" ? "marcenaria" : "estofados"}
+              </Button>
+            ))}
             <LinkAcao onClick={() => setNivelAberto({})}>Começar do zero</LinkAcao>
           </div>
         </div>
@@ -205,6 +218,9 @@ function TabelaPage() {
                   {itens.map((item) => {
                     const faltando = niveis.filter((n) => !item.prices[n.id]).length;
                     const precos = niveis.map((n) => item.prices[n.id]).filter(Boolean);
+                    const unidade = unidadeCobranca(item.unit);
+                    const porUnidade =
+                      unidade === "un" ? "" : ` ${infoUnidade(unidade).porUnidade}`;
                     return (
                       <li key={item.id} className="bg-card">
                         <button
@@ -221,12 +237,18 @@ function TabelaPage() {
                             <span className="block truncate text-base text-foreground">
                               {item.name}
                             </span>
+                            {unidade !== "un" && (
+                              <span className="hidden text-sm text-muted-foreground md:block">
+                                Cobrado {infoUnidade(unidade).porUnidade}
+                              </span>
+                            )}
                             <span className="block text-sm md:hidden">
                               {faltando > 0 ? (
                                 <span className="text-warning">Falta preço</span>
                               ) : precos.length > 0 ? (
                                 <span className="tabular-nums text-muted-foreground">
                                   A partir de {reais(Math.min(...precos))}
+                                  {porUnidade}
                                 </span>
                               ) : null}
                             </span>
@@ -409,6 +431,7 @@ function FichaItem({
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState("");
   const [precos, setPrecos] = useState<Record<string, string>>({});
+  const [unidade, setUnidade] = useState<UnidadeCobranca>("un");
   const [erro, setErro] = useState<string>();
   const [confirmar, setConfirmar] = useState(false);
 
@@ -416,6 +439,7 @@ function FichaItem({
     if (inicial) {
       setNome(inicial.name ?? "");
       setCategoria(inicial.category ?? "");
+      setUnidade(unidadeCobranca(inicial.unit));
       setPrecos(
         Object.fromEntries(
           Object.entries(inicial.prices ?? {}).map(([k, v]) => [k, centavosParaCampo(v)]),
@@ -488,7 +512,7 @@ function FichaItem({
         else delete prices[n.id];
       }
       const salvo = await salvar({
-        data: { id: inicial?.id, name: nome, category: categoria, prices },
+        data: { id: inicial?.id, name: nome, category: categoria, unit: unidade, prices },
       });
       if (mexeuConsumo && consumoMudou) {
         try {
@@ -530,7 +554,7 @@ function FichaItem({
       aberta={inicial !== null}
       aoFechar={aoFechar}
       titulo={inicial?.id ? inicial.name || "Peça" : "Nova peça"}
-      descricao="Preço de uma unidade em cada opção. Deixe em branco a opção que não vale para esta peça."
+      descricao="Preço em cada opção. Deixe em branco a opção que não vale para esta peça."
       rodape={
         <>
           <Button
@@ -573,13 +597,39 @@ function FichaItem({
           ))}
         </datalist>
       </Campo>
+      <Campo
+        rotulo="Cobrar por"
+        dica={
+          unidade === "un"
+            ? "Preço fixo por peça."
+            : `No orçamento você informa as medidas e o total sai ${infoUnidade(unidade).porUnidade}.`
+        }
+        htmlFor="item-unidade"
+      >
+        <select
+          id="item-unidade"
+          className={classeSelect}
+          value={unidade}
+          onChange={(e) => setUnidade(unidadeCobranca(e.target.value))}
+        >
+          {unidadesCobranca.map((u) => (
+            <option key={u.valor} value={u.valor}>
+              {u.rotulo}
+            </option>
+          ))}
+        </select>
+      </Campo>
       {niveis.length === 0 ? (
         <p className="text-base text-muted-foreground">
           Crie uma opção de serviço para colocar preços.
         </p>
       ) : (
         niveis.map((n) => (
-          <Campo key={n.id} rotulo={n.name} htmlFor={`preco-${n.id}`}>
+          <Campo
+            key={n.id}
+            rotulo={unidade === "un" ? n.name : `${n.name}, ${infoUnidade(unidade).porUnidade}`}
+            htmlFor={`preco-${n.id}`}
+          >
             <CampoDinheiro
               id={`preco-${n.id}`}
               valor={precos[n.id] ?? ""}
@@ -592,8 +642,9 @@ function FichaItem({
         <div>
           <h4 className="text-base font-medium text-foreground">Insumos usados</h4>
           <p className="text-sm text-muted-foreground">
-            Quanto de cada produto esta peça gasta. Sai do estoque quando o serviço é marcado como
-            feito.
+            Quanto de cada produto esta peça gasta
+            {unidade === "un" ? "" : `, ${infoUnidade(unidade).porUnidade}`}. Sai do estoque quando
+            o serviço é marcado como feito.
           </p>
         </div>
         {insumosAtivos.length === 0 ? (

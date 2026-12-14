@@ -17,13 +17,14 @@ import {
   type EmpresaDocumento,
 } from "@/lib/documentos";
 import {
-  precoNoNivel,
   reais,
   subtotalNivel,
+  totalItem,
   totalNivel,
   type ItemOrcamento,
   type NivelOrcamento,
 } from "@/lib/orcamento";
+import { linhaComQuantidade, nomeComMedidas, textoQuantidade } from "@/lib/medidas";
 import { clarear, iniciais, marcaPadrao, type MarcaPdf } from "@/lib/marca";
 
 const ESQ = 44;
@@ -83,8 +84,6 @@ const tipoChavePix: Record<string, string> = {
   phone: "telefone",
   random: "aleatória",
 };
-
-const qtd = (q: number) => String(q).replace(".", ",");
 
 /** Corta as linhas no máximo indicado, com reticências na última. */
 function limitarLinhas(linhas: string[], maximo: number) {
@@ -543,16 +542,19 @@ function tabelaItens(
   w.espaco(alturaCab + 26);
   cabecalho();
   itens.forEach((item, k) => {
-    const nomes = quebrarTexto(item.name, 9, larguraNome);
+    const nomes = quebrarTexto(nomeComMedidas(item.name, item.unit, item.medidas), 9, larguraNome);
     const altura = nomes.length * 12 + 8;
     if (w.espaco(altura)) cabecalho();
     if (k % 2 === 1) w.pdf.retangulo(w.esq, w.y, w.largura, altura, ZEBRA);
     nomes.forEach((l, j) =>
       w.pdf.texto(w.esq + 8, w.y + 13 + j * 12, l, { tamanho: 9, cor: TINTA }),
     );
-    w.pdf.textoDireita(xQtd + 30, w.y + 13, qtd(item.qty), { tamanho: 9, cor: TINTA });
+    w.pdf.textoDireita(xQtd + 30, w.y + 13, textoQuantidade(item.qty, item.unit), {
+      tamanho: 9,
+      cor: TINTA,
+    });
     niveis.forEach((nv, i) => {
-      const v = precoNoNivel(item, nv.id) * item.qty;
+      const v = totalItem(item, nv.id);
       w.pdf.textoDireita(xValor(i), w.y + 13, v ? reais(v) : "-", {
         tamanho: 9,
         negrito: negritoValor(nv.id),
@@ -761,7 +763,11 @@ export function porExtenso(centavos: number) {
 function listaServico(w: Escritor, p: Paleta, d: ConteudoDocumento) {
   const { orcamento } = d;
   orcamento.itens.forEach((l, k) => {
-    const nomes = quebrarTexto(`${qtd(l.qty)} x ${l.name}`, 9.5, w.largura - 130);
+    const nomes = quebrarTexto(
+      linhaComQuantidade(l.name, l.qty, l.unit, l.medidas),
+      9.5,
+      w.largura - 130,
+    );
     const altura = nomes.length * 13 + 9;
     w.espaco(altura);
     if (k % 2 === 1) w.pdf.retangulo(w.esq, w.y, w.largura, altura, ZEBRA);
@@ -1048,7 +1054,7 @@ function certificado(
   w.pular(16);
 
   // Peças atendidas
-  const pecas = orcamento.itens.map((l) => `${qtd(l.qty)} x ${l.name}`);
+  const pecas = orcamento.itens.map((l) => linhaComQuantidade(l.name, l.qty, l.unit, l.medidas));
   const duas = pecas.length > 3;
   const larguraCol = duas ? (w.largura - 40) / 2 : w.largura - 40;
   const colunas = duas

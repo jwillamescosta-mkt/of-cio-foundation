@@ -6,6 +6,8 @@
  * Os textos do contrato e do certificado são modelos: a empresa deve revisá-los.
  */
 
+import type { MedidasItem, UnidadeCobranca } from "./medidas.ts";
+
 export type TipoDocumento = "contrato" | "recibo" | "certificado";
 
 export const nomeDocumento: Record<TipoDocumento, string> = {
@@ -54,7 +56,15 @@ export type ClienteDocumento = {
   endereco: string | null;
 };
 
-export type LinhaDocumento = { name: string; qty: number; unit_cents: number; total_cents: number };
+export type LinhaDocumento = {
+  name: string;
+  qty: number;
+  unit_cents: number;
+  total_cents: number;
+  /** Como a linha foi cobrada. Documentos antigos não têm: são peças. */
+  unit?: UnidadeCobranca;
+  medidas?: MedidasItem | null;
+};
 
 export type OrcamentoDocumento = {
   number: number;
