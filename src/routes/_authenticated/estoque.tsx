@@ -383,6 +383,7 @@ function FichaInsumo({
   aoFechar: () => void;
 }) {
   const qc = useQueryClient();
+  const { ramo } = useAjustesEmpresa();
   const salvar = useServerFn(salvarInsumo);
   const excluir = useServerFn(excluirInsumo);
   const ajustar = useServerFn(ajustarEstoque);
@@ -517,7 +518,7 @@ function FichaInsumo({
             setNome(e.target.value);
             setErro(undefined);
           }}
-          placeholder="Impermeabilizante"
+          placeholder={ramo.exemploInsumo}
         />
       </Campo>
       <div className="grid grid-cols-2 gap-4">

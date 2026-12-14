@@ -23,7 +23,7 @@ import {
   unidadesCobranca,
   type UnidadeCobranca,
 } from "@/lib/medidas";
-import { modelosTabela, type NomeModeloTabela } from "@/lib/modelos-tabela";
+import type { NomeModeloTabela } from "@/lib/modelos-tabela";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { listarInsumos, salvarConsumoItem } from "@/lib/estoque.functions";
 import {
@@ -126,23 +126,15 @@ function TabelaPage() {
             ofício. Você só coloca os preços.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {/* A tabela do ofício da empresa vem primeiro; a outra continua disponível */}
-            {(Object.keys(modelosTabela) as NomeModeloTabela[])
-              .sort((a, b) => Number(b === ramo.modeloTabela) - Number(a === ramo.modeloTabela))
-              .map((nome, i) => (
-                <Button
-                  key={nome}
-                  variant={i === 0 ? "default" : "outline"}
-                  className={i === 0 ? "botao-vivo" : undefined}
-                  onClick={() => modelo.mutate(nome)}
-                  disabled={modelo.isPending}
-                >
-                  {modelo.isPending && modelo.variables === nome && (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  )}
-                  Usar a tabela de {nome === "marcenaria" ? "marcenaria" : "estofados"}
-                </Button>
-              ))}
+            {/* Só a tabela do ofício da empresa: quem é marceneiro não vê a de estofados */}
+            <Button
+              className="botao-vivo"
+              onClick={() => modelo.mutate(ramo.modeloTabela)}
+              disabled={modelo.isPending}
+            >
+              {modelo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Usar a tabela de {ramo.rotulo.toLowerCase()}
+            </Button>
             <LinkAcao onClick={() => setNivelAberto({})}>Começar do zero</LinkAcao>
           </div>
         </div>
@@ -160,7 +152,7 @@ function TabelaPage() {
             </div>
             {data.niveis.length === 0 && (
               <p className="bg-card p-4 text-base text-muted-foreground">
-                Crie ao menos uma opção, por exemplo “Só higienização”.
+                Crie ao menos uma opção, por exemplo “{ramo.exemploOpcao}”.
               </p>
             )}
             <ul className="space-y-1">
@@ -300,6 +292,7 @@ function FichaNivel({
   aoFechar: () => void;
 }) {
   const qc = useQueryClient();
+  const { ramo } = useAjustesEmpresa();
   const salvar = useServerFn(salvarNivel);
   const excluir = useServerFn(excluirNivel);
   const [nome, setNome] = useState("");
@@ -365,7 +358,7 @@ function FichaNivel({
             setNome(e.target.value);
             setErro(undefined);
           }}
-          placeholder="Higienização e impermeabilização"
+          placeholder={ramo.exemploNomeOpcao}
         />
       </Campo>
       <p className="bg-card p-3 text-sm text-muted-foreground">

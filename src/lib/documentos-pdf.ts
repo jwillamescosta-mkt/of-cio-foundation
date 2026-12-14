@@ -1111,7 +1111,10 @@ function certificado(
       yt += 42;
     }
     if (c.retorno_sugerido) {
-      w.pdf.texto(xt, yt, "Próxima higienização sugerida", { tamanho: 8.5, cor: CINZA });
+      w.pdf.texto(xt, yt, c.rotulo_retorno ?? "Próxima higienização sugerida", {
+        tamanho: 8.5,
+        cor: CINZA,
+      });
       w.pdf.texto(xt, yt + 17, dataBR(c.retorno_sugerido), {
         tamanho: 13,
         negrito: true,

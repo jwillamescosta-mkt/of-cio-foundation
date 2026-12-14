@@ -1859,7 +1859,7 @@ function FolhaDocumento({
       setDataServico(servico);
       setGarantia("90");
       setProdutos("");
-      setRetorno(somarMeses(servico, 6));
+      setRetorno(somarMeses(servico, ramo.mesesRetorno));
       setObservacoes(ramo.observacaoCertificado);
     }
     // Só quando abre
@@ -1928,6 +1928,7 @@ function FolhaDocumento({
             produtos: produtos.trim(),
             garantia_dias: Math.max(0, Math.round(Number(garantia) || 0)),
             retorno_sugerido: retorno || null,
+            rotulo_retorno: ramo.rotuloRetorno,
             observacoes: observacoes.trim() || null,
           },
         },
@@ -2093,7 +2094,7 @@ function FolhaDocumento({
                 onChange={(e) => setGarantia(e.target.value.replace(/\D+/g, ""))}
               />
             </Campo>
-            <Campo rotulo="Próxima higienização sugerida" htmlFor="cert-retorno">
+            <Campo rotulo={ramo.rotuloRetorno} htmlFor="cert-retorno">
               <Input
                 id="cert-retorno"
                 type="date"
@@ -2102,11 +2103,7 @@ function FolhaDocumento({
               />
             </Campo>
           </div>
-          <Campo
-            rotulo="Produtos e processo"
-            dica="Ex.: extratora, xampu neutro, impermeabilizante."
-            htmlFor="cert-prod"
-          >
+          <Campo rotulo="Produtos e processo" dica={ramo.exemploProdutos} htmlFor="cert-prod">
             <Textarea
               id="cert-prod"
               rows={3}

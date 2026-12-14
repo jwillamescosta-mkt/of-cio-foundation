@@ -21,10 +21,23 @@ import {
 import { configSegmento } from "@/lib/segmentos";
 import { chaveAjustesEmpresa, useAjustesEmpresa, useSalvarOficio } from "@/lib/use-ajustes-empresa";
 
-/** Troca de ofício em Configurações. Salva na hora. */
+/**
+ * Ofício em Configurações. Depois de escolhido, só mostra o ofício: quem é marceneiro não
+ * vê estofados para escolher. A escolha aparece aqui só se a empresa ainda não tem ofício.
+ */
 export function CampoOficio() {
   const { data } = useAjustesEmpresa();
   const salvar = useSalvarOficio();
+  if (!data) return null;
+  if (!data.perguntarSegmento) {
+    const ramo = configSegmento(data.segmento);
+    return (
+      <div className="md:col-span-3">
+        <p className="text-base font-medium text-foreground">{ramo.profissao}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{ramo.descricao}</p>
+      </div>
+    );
+  }
   return (
     <div className="md:col-span-3">
       <p id="oficio-config-titulo" className="sr-only">
@@ -32,8 +45,8 @@ export function CampoOficio() {
       </p>
       <OpcoesOficio
         id="oficio-config"
-        valor={data?.segmento ?? null}
-        desativado={!data?.podeEditar || salvar.isPending}
+        valor={null}
+        desativado={!data.podeEditar || salvar.isPending}
         onMudar={(s) =>
           salvar.mutate(s, {
             onSuccess: () =>

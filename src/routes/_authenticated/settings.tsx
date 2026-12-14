@@ -255,7 +255,7 @@ function SettingsPage() {
 
       <Section
         title="Seu ofício"
-        description="Decide a tabela de preços modelo, a lista de insumos e o contrato que o app mostra primeiro."
+        description="Escolhido no cadastro. O app mostra só o que é deste ofício: tabela de preços, materiais, contrato e certificado."
       >
         <CampoOficio />
       </Section>

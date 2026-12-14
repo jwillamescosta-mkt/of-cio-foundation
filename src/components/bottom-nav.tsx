@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { FileText, Home, Mic, Users, Wallet, type LucideIcon } from "lucide-react";
 import { DemoComando } from "@/components/demo-comando";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import {
   Drawer,
   DrawerContent,
@@ -77,6 +78,7 @@ function ItemNav({ destino, ativo }: { destino: Destino; ativo: boolean }) {
 
 function BotaoMicrofone() {
   const [aberto, setAberto] = useState(false);
+  const { ramo } = useAjustesEmpresa();
 
   return (
     <Drawer open={aberto} onOpenChange={setAberto}>
@@ -94,11 +96,12 @@ function BotaoMicrofone() {
           <DrawerHeader className="text-left">
             <DrawerTitle className="text-xl font-medium">Comando por voz</DrawerTitle>
             <DrawerDescription className="text-base">
-              Ainda em construção. Veja como vai funcionar: você fala, confere os cartões e confirma.
+              Ainda em construção. Veja como vai funcionar: você fala, confere os cartões e
+              confirma.
             </DrawerDescription>
           </DrawerHeader>
           {/* Só monta quando abre, para a demonstração começar do início */}
-          {aberto && <DemoComando className="pb-seguro" />}
+          {aberto && <DemoComando className="pb-seguro" segmento={ramo.valor} />}
         </div>
       </DrawerContent>
     </Drawer>

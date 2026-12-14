@@ -1,9 +1,9 @@
 /**
  * Ofícios que o app atende (nome interno: segmento). A empresa escolhe o ofício no cadastro
- * (ou na primeira entrada) e pode trocar em Configurações. O ofício decide o que o app mostra
- * primeiro: a tabela de preços modelo, a lista de insumos, o texto do contrato e a
- * observação do certificado. Nada some para quem trocar de ofício: as duas tabelas
- * modelo continuam disponíveis.
+ * (ou na primeira entrada) e, depois disso, o app mostra só o que é daquele ofício: a tabela
+ * de preços modelo, a lista de insumos, os exemplos dos campos, o texto do contrato, o
+ * certificado e os exemplos do comando por voz. Configurações mostra o ofício, sem oferecer
+ * os outros.
  *
  * Este arquivo só importa arquivos puros: os testes rodam direto no Node.
  */
@@ -40,6 +40,18 @@ export type ConfigSegmento = {
    * Em quem não usa, a conta continua lá, fechada, a um toque.
    */
   custoDoProjeto: boolean;
+  /** Exemplo de opção de serviço na tabela de preços ("Só higienização", "MDF branco"). */
+  exemploOpcao: string;
+  /** Exemplo do nome de uma opção nova, no campo vazio. */
+  exemploNomeOpcao: string;
+  /** Exemplo do nome de um insumo novo, no campo vazio. */
+  exemploInsumo: string;
+  /** Como o certificado chama a volta sugerida ("Próxima higienização sugerida"). */
+  rotuloRetorno: string;
+  /** Meses até a volta sugerida no certificado. */
+  mesesRetorno: number;
+  /** Exemplo do campo "Produtos e processo" do certificado. */
+  exemploProdutos: string;
   /** Como o ofício chama o que gasta no serviço: "Produto" ou "Material". */
   rotuloInsumo: string;
   /** O mesmo no plural, dentro de frase: "produtos" ou "materiais". */
@@ -77,6 +89,12 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     custoDoProjeto: false,
     rotuloInsumo: "Produto",
     rotuloInsumoPlural: "produtos",
+    exemploOpcao: "Só higienização",
+    exemploNomeOpcao: "Higienização e impermeabilização",
+    exemploInsumo: "Impermeabilizante",
+    rotuloRetorno: "Próxima higienização sugerida",
+    mesesRetorno: 6,
+    exemploProdutos: "Ex.: extratora, xampu neutro, impermeabilizante.",
   },
   marcenaria: {
     valor: "marcenaria",
@@ -91,6 +109,12 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     custoDoProjeto: true,
     rotuloInsumo: "Material",
     rotuloInsumoPlural: "materiais",
+    exemploOpcao: "MDF branco",
+    exemploNomeOpcao: "MDF cor ou madeirado",
+    exemploInsumo: "Chapa de MDF 15 mm",
+    rotuloRetorno: "Próxima revisão sugerida",
+    mesesRetorno: 12,
+    exemploProdutos: "Ex.: MDF 15 mm, fita de borda, dobradiças com amortecedor.",
     observacaoCertificado:
       "Limpe com pano úmido e sabão neutro, sem produtos abrasivos. Não coloque peso acima do que as prateleiras suportam.",
   },
