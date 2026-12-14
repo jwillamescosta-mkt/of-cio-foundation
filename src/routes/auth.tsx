@@ -295,6 +295,17 @@ function AuthPage() {
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Criar conta
                 </Button>
+                <p className="text-xs text-muted-foreground">
+                  Ao criar a conta, você concorda com os{" "}
+                  <Link to="/termos" className="underline underline-offset-2">
+                    Termos de uso
+                  </Link>{" "}
+                  e com a{" "}
+                  <Link to="/privacidade" className="underline underline-offset-2">
+                    Política de privacidade
+                  </Link>
+                  .
+                </p>
               </form>
             )}
           </TabsContent>

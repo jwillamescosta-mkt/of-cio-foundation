@@ -370,6 +370,12 @@ function Landing() {
           <Link to="/imposto-2027" className="inline-flex h-11 items-center text-foreground md:h-auto">
             <span className="link-vivo">Imposto em 2027</span>
           </Link>
+          <Link to="/privacidade" className="inline-flex h-11 items-center text-foreground md:h-auto">
+            <span className="link-vivo">Privacidade</span>
+          </Link>
+          <Link to="/termos" className="inline-flex h-11 items-center text-foreground md:h-auto">
+            <span className="link-vivo">Termos de uso</span>
+          </Link>
           <span>Feito para quem trabalha na rua</span>
         </div>
       </footer>

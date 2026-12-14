@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyProfile, updateMyProfile } from "@/lib/profile.functions";
+import { SeusDados } from "@/components/seus-dados";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -439,6 +440,8 @@ function SettingsPage() {
           Salvar
         </Button>
       </div>
+
+      <SeusDados email={data?.email ?? null} />
     </form>
   );
 }
