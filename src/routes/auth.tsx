@@ -40,7 +40,9 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"signin" | "signup" | "forgot">("signin");
+  const [tab, setTab] = useState<"signin" | "signup">("signin");
+  // "Esqueci" troca só o conteúdo da aba Entrar; a aba ativa continua sendo "signin".
+  const [esqueci, setEsqueci] = useState(false);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,7 +107,7 @@ function AuthPage() {
     toast.success("E-mail enviado", {
       description: "Verifique sua caixa de entrada para redefinir a senha.",
     });
-    setTab("signin");
+    setEsqueci(false);
   }
 
   return (
@@ -117,14 +119,20 @@ function AuthPage() {
           </Link>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(v as typeof tab);
+            setEsqueci(false);
+          }}
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="signin">Entrar</TabsTrigger>
             <TabsTrigger value="signup">Criar conta</TabsTrigger>
           </TabsList>
 
           <TabsContent value="signin" className="mt-6">
-            {tab !== "forgot" ? (
+            {!esqueci ? (
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">E-mail</Label>
@@ -142,7 +150,7 @@ function AuthPage() {
                     <Label htmlFor="password">Senha</Label>
                     <button
                       type="button"
-                      onClick={() => setTab("forgot")}
+                      onClick={() => setEsqueci(true)}
                       className="text-xs text-muted-foreground hover:text-foreground"
                     >
                       Esqueci
@@ -182,7 +190,7 @@ function AuthPage() {
                     type="button"
                     variant="outline"
                     className="flex-1"
-                    onClick={() => setTab("signin")}
+                    onClick={() => setEsqueci(false)}
                   >
                     Voltar
                   </Button>
