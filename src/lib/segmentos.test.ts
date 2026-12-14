@@ -80,3 +80,23 @@ test("só marcenaria abre o orçamento com a conta do projeto; estofados fica co
   assert.equal(segmentos.estofados.rotuloInsumo, "Produto");
   assert.equal(segmentos.marcenaria.rotuloInsumo, "Material");
 });
+
+test("marcenaria não mostra exemplos de estofados; estofados fica como estava", () => {
+  const m = segmentos.marcenaria;
+  const textosMarcenaria = [
+    m.exemploOpcao,
+    m.exemploNomeOpcao,
+    m.exemploInsumo,
+    m.rotuloRetorno,
+    m.exemploProdutos,
+    m.observacaoCertificado,
+  ].join(" ");
+  assert.doesNotMatch(textosMarcenaria, /higieniz|impermeab|estofad|sof[áa]/i);
+  assert.equal(m.modeloTabela, "marcenaria");
+  const e = segmentos.estofados;
+  assert.equal(e.exemploOpcao, "Só higienização");
+  assert.equal(e.exemploNomeOpcao, "Higienização e impermeabilização");
+  assert.equal(e.exemploInsumo, "Impermeabilizante");
+  assert.equal(e.rotuloRetorno, "Próxima higienização sugerida");
+  assert.equal(e.mesesRetorno, 6);
+});

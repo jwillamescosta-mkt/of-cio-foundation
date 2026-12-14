@@ -98,6 +98,8 @@ export type CamposCertificado = {
   produtos: string;
   garantia_dias: number;
   retorno_sugerido: string | null;
+  /** Como o ofício chama a volta ("Próxima revisão sugerida"). Documento antigo não tem. */
+  rotulo_retorno?: string;
   observacoes: string | null;
 };
 

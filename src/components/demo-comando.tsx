@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { CalendarDays, Check, Mic, Receipt, Repeat, User, Wallet, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Mic,
+  Receipt,
+  Repeat,
+  User,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import type { Segmento } from "@/lib/segmentos";
 
 type Cartao = {
   icone: LucideIcon;
@@ -11,7 +21,7 @@ type Cartao = {
 
 type Exemplo = { nome: string; frase: string; cartoes: Cartao[] };
 
-const exemplos: Exemplo[] = [
+const exemplosEstofados: Exemplo[] = [
   {
     nome: "Fechar um serviço",
     frase:
@@ -75,6 +85,77 @@ const exemplos: Exemplo[] = [
   },
 ];
 
+const exemplosMarcenaria: Exemplo[] = [
+  {
+    nome: "Fechar um serviço",
+    frase:
+      "Fechei com o seu Paulo do Farol, armário de cozinha em MDF branco, instalação terça às oito, quatro mil e quinhentos, metade de sinal no Pix.",
+    cartoes: [
+      { icone: User, rotulo: "Cliente", titulo: "Paulo", detalhe: "Bairro Farol" },
+      {
+        icone: CalendarDays,
+        rotulo: "Agenda",
+        titulo: "Terça, 8h",
+        detalhe: "Instalação do armário de cozinha",
+      },
+      {
+        icone: Wallet,
+        rotulo: "A receber",
+        titulo: "R$ 2.250,00",
+        detalhe: "Sinal no Pix",
+        status: { texto: "Pendente", cor: "warning" },
+      },
+    ],
+  },
+  {
+    nome: "Receber",
+    frase:
+      "Terminei a instalação na casa da Ana, recebi o restante, dois mil duzentos e cinquenta.",
+    cartoes: [
+      { icone: Check, rotulo: "Serviço", titulo: "Casa da Ana", detalhe: "Instalação concluída" },
+      {
+        icone: Receipt,
+        rotulo: "Recibo",
+        titulo: "R$ 2.250,00",
+        detalhe: "Pronto para o WhatsApp",
+        status: { texto: "Pago", cor: "success" },
+      },
+      {
+        icone: Wallet,
+        rotulo: "A receber",
+        titulo: "R$ 0,00",
+        detalhe: "Tudo pago",
+        status: { texto: "Pago", cor: "success" },
+      },
+    ],
+  },
+  {
+    nome: "Criar uma rotina",
+    frase: "Revisão das portas e corrediças da cozinha da Ana daqui a um ano.",
+    cartoes: [
+      { icone: User, rotulo: "Cliente", titulo: "Ana", detalhe: "Residência" },
+      {
+        icone: Repeat,
+        rotulo: "Rotina",
+        titulo: "Daqui a 1 ano",
+        detalhe: "Revisão de portas e corrediças",
+      },
+      {
+        icone: CalendarDays,
+        rotulo: "Lembrete",
+        titulo: "Uma semana antes",
+        detalhe: "Aviso para confirmar o horário",
+      },
+    ],
+  },
+];
+
+/** Exemplos do comando por voz de cada ofício. */
+const exemplosPorSegmento: Record<Segmento, Exemplo[]> = {
+  estofados: exemplosEstofados,
+  marcenaria: exemplosMarcenaria,
+};
+
 type Fase = "parado" | "ouvindo" | "pronto" | "confirmado";
 
 const reduzirMovimento = () =>
@@ -84,7 +165,15 @@ const reduzirMovimento = () =>
  * Exemplo do comando por voz: a frase aparece como se fosse falada e vira
  * cartões para conferir. É uma demonstração: nada é gravado.
  */
-export function DemoComando({ className = "" }: { className?: string }) {
+export function DemoComando({
+  className = "",
+  segmento = "estofados",
+}: {
+  className?: string;
+  /** Ofício da empresa. Sem ele (página inicial), vale estofados. */
+  segmento?: Segmento;
+}) {
+  const exemplos = exemplosPorSegmento[segmento];
   const [indice, setIndice] = useState(0);
   const [letras, setLetras] = useState(0);
   const [fase, setFase] = useState<Fase>("parado");
@@ -238,9 +327,7 @@ export function DemoComando({ className = "" }: { className?: string }) {
               {fase === "confirmado" && <Check className="h-4 w-4" strokeWidth={1.5} />}
               {fase === "confirmado" ? "Confirmado" : "Confirmar"}
             </button>
-            <span className="text-sm text-muted-foreground">
-              Nada é salvo sem você conferir.
-            </span>
+            <span className="text-sm text-muted-foreground">Nada é salvo sem você conferir.</span>
           </div>
         </div>
       </div>
