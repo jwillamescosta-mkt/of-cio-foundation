@@ -35,6 +35,15 @@ export type ConfigSegmento = {
   exemploGrupos: string;
   /** Observação que já vem no certificado de garantia. */
   observacaoCertificado: string;
+  /**
+   * O orçamento já abre com a conta do projeto (material, mão de obra e margem).
+   * Em quem não usa, a conta continua lá, fechada, a um toque.
+   */
+  custoDoProjeto: boolean;
+  /** Como o ofício chama o que gasta no serviço: "Produto" ou "Material". */
+  rotuloInsumo: string;
+  /** O mesmo no plural, dentro de frase: "produtos" ou "materiais". */
+  rotuloInsumoPlural: string;
 };
 
 /**
@@ -65,6 +74,9 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     exemploItem: "Sofá 3 lugares",
     exemploGrupos: "Sofás, Cadeiras, Colchões",
     observacaoCertificado: "Evite usar as peças até secarem por completo.",
+    custoDoProjeto: false,
+    rotuloInsumo: "Produto",
+    rotuloInsumoPlural: "produtos",
   },
   marcenaria: {
     valor: "marcenaria",
@@ -76,6 +88,9 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     resumoInsumos: "chapas de MDF, fita de borda, ferragens e fixação",
     exemploItem: "Armário aéreo",
     exemploGrupos: "Cozinha, Quarto, Sala",
+    custoDoProjeto: true,
+    rotuloInsumo: "Material",
+    rotuloInsumoPlural: "materiais",
     observacaoCertificado:
       "Limpe com pano úmido e sabão neutro, sem produtos abrasivos. Não coloque peso acima do que as prateleiras suportam.",
   },
