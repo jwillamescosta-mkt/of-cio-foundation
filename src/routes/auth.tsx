@@ -78,6 +78,17 @@ function AuthPage() {
       });
       return;
     }
+    // E-mail que já tem conta: o Supabase não dá erro (para não revelar quem
+    // tem cadastro) e devolve um usuário sem identidades. Nenhum e-mail é
+    // enviado, então mandamos a pessoa para Entrar em vez de esperar um link.
+    if (!data.session && data.user && (data.user.identities?.length ?? 0) === 0) {
+      toast.error("Este e-mail já tem conta no Ofício", {
+        description: "Toque em Entrar e use a sua senha. Se não lembrar, toque em Esqueci.",
+      });
+      setTab("signin");
+      setPassword("");
+      return;
+    }
     // Com confirmação de e-mail ativa, signUp não cria sessão.
     if (!data.session) {
       toast.success("Confirme seu e-mail", {
