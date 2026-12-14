@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, Package, Settings } from "lucide-react";
+import { LogOut, MailPlus, Package, Settings } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { supabase } from "@/integrations/supabase/client";
+import { usePodeVerConvites } from "@/lib/use-pode-ver-convites";
 
 const routeTitles: Record<string, string> = {
   "/dashboard": "Hoje",
@@ -22,6 +23,7 @@ const routeTitles: Record<string, string> = {
   "/estoque": "Estoque",
   "/calculadora": "Imposto 2027",
   "/settings": "Configurações",
+  "/convites": "Convites",
 };
 
 function getInitials(name?: string | null, email?: string | null) {
@@ -37,6 +39,7 @@ export function AppHeader() {
     Object.entries(routeTitles).find(([k]) => currentPath.startsWith(k))?.[1] ?? "Ofício";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const convites = usePodeVerConvites();
 
   const { data: profile } = useQuery({
     queryKey: ["profile-header"],
@@ -107,6 +110,14 @@ export function AppHeader() {
                 Configurações
               </Link>
             </DropdownMenuItem>
+            {convites.data?.pode && (
+              <DropdownMenuItem asChild className="h-11 md:h-9">
+                <Link to="/convites">
+                  <MailPlus className="h-4 w-4" strokeWidth={1.5} />
+                  Convites
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={handleSignOut} className="h-11 md:h-9">
               <LogOut className="h-4 w-4" strokeWidth={1.5} />
               Sair

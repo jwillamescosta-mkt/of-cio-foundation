@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
 import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenticated/calculadora'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
+import { Route as AuthenticatedConvitesRouteImport } from './routes/_authenticated/convites'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDinheiroRouteImport } from './routes/_authenticated/dinheiro'
 import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
@@ -63,6 +64,11 @@ const AuthenticatedCalculadoraRoute =
 const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedConvitesRoute = AuthenticatedConvitesRouteImport.update({
+  id: '/convites',
+  path: '/convites',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/agenda': typeof AuthenticatedAgendaRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/clientes': typeof AuthenticatedClientesRoute
+  '/convites': typeof AuthenticatedConvitesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dinheiro': typeof AuthenticatedDinheiroRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/agenda': typeof AuthenticatedAgendaRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/clientes': typeof AuthenticatedClientesRoute
+  '/convites': typeof AuthenticatedConvitesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dinheiro': typeof AuthenticatedDinheiroRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
   '/_authenticated/calculadora': typeof AuthenticatedCalculadoraRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
+  '/_authenticated/convites': typeof AuthenticatedConvitesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dinheiro': typeof AuthenticatedDinheiroRoute
   '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/calculadora'
     | '/clientes'
+    | '/convites'
     | '/dashboard'
     | '/dinheiro'
     | '/estoque'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/calculadora'
     | '/clientes'
+    | '/convites'
     | '/dashboard'
     | '/dinheiro'
     | '/estoque'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/_authenticated/agenda'
     | '/_authenticated/calculadora'
     | '/_authenticated/clientes'
+    | '/_authenticated/convites'
     | '/_authenticated/dashboard'
     | '/_authenticated/dinheiro'
     | '/_authenticated/estoque'
@@ -272,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/convites': {
+      id: '/_authenticated/convites'
+      path: '/convites'
+      fullPath: '/convites'
+      preLoaderRoute: typeof AuthenticatedConvitesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -328,6 +347,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
   AuthenticatedCalculadoraRoute: typeof AuthenticatedCalculadoraRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
+  AuthenticatedConvitesRoute: typeof AuthenticatedConvitesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDinheiroRoute: typeof AuthenticatedDinheiroRoute
   AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
@@ -341,6 +361,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
   AuthenticatedCalculadoraRoute: AuthenticatedCalculadoraRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRoute,
+  AuthenticatedConvitesRoute: AuthenticatedConvitesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDinheiroRoute: AuthenticatedDinheiroRoute,
   AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,

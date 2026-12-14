@@ -17,6 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useRevelar } from "@/hooks/use-revelar";
 import { supabase } from "@/integrations/supabase/client";
 import { enderecoDaPagina } from "@/lib/site";
+import { linkQueroSerCliente } from "@/lib/convites";
 
 // A copy desta página segue docs/copy-pagina-inicial.md: prometer só o que o app
 // já entrega e mostrar o resto como "Em construção".
@@ -92,6 +93,10 @@ const emConstrucao = [
 ];
 
 const perguntas = [
+  {
+    p: "Como faço para usar o Ofício?",
+    r: "O Ofício é só para clientes convidados. Fale com a gente pelo WhatsApp no botão Quero ser cliente. Com o seu e-mail liberado, você cria a conta na tela de entrar.",
+  },
   {
     p: "Preciso instalar alguma coisa?",
     r: "Não. O Ofício abre no navegador do celular ou do computador. Se quiser, adicione à tela inicial e ele abre como um app.",
@@ -171,18 +176,20 @@ function Landing() {
             garantia saem do mesmo orçamento.
           </p>
           <div className="entrar mt-8 flex flex-wrap items-center gap-6" style={i(6)}>
-            <Link
-              to="/auth"
+            <a
+              href={linkQueroSerCliente()}
+              target="_blank"
+              rel="noopener noreferrer"
               className="botao-vivo inline-flex h-12 items-center bg-primary px-6 text-base font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Criar conta grátis
-            </Link>
+              Quero ser cliente
+            </a>
             <Link to="/auth" className="text-base text-foreground">
               <span className="link-vivo">Já tenho conta</span>
             </Link>
           </div>
           <p className="entrar mt-4 text-sm text-muted-foreground" style={i(6)}>
-            Sem cartão de crédito. Abre no navegador do celular.
+            Exclusivo para clientes convidados. Abre no navegador do celular.
           </p>
 
           <div className="entrar mt-14 max-w-xl bg-card md:mt-20" style={i(7)}>
@@ -255,11 +262,11 @@ function Landing() {
             >
               <Calculator className="bloco-icone h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
               <h3 className="mt-8 text-[19px] font-medium text-foreground">
-                <span className="link-vivo">Imposto em 2027</span>
+                <span className="link-vivo">Imposto em 2027: exclusivo para clientes</span>
               </h3>
               <p className="mt-2 text-base text-muted-foreground">
-                Calculadora gratuita, sem cadastro: compare MEI, Simples e os outros caminhos antes da
-                reforma.
+                A reforma muda o quanto você paga já no ano que vem. Veja se MEI, Simples ou outro
+                caminho deixa mais dinheiro no seu bolso, antes de decidir.
               </p>
             </Link>
           </div>
@@ -339,17 +346,19 @@ function Landing() {
               Comece pelo próximo orçamento.
             </h2>
             <p data-revelar style={i(1)} className="mt-5 max-w-xl text-lg text-muted-foreground">
-              Crie a conta, cadastre a sua tabela de preços e mande o primeiro orçamento com a sua
-              marca.
+              Fale com a gente no WhatsApp. Com o convite, você cria a conta, cadastra a sua tabela de
+              preços e manda o primeiro orçamento com a sua marca.
             </p>
             <div data-revelar style={i(2)} className="mt-8">
-              <Link
-                to="/auth"
+              <a
+                href={linkQueroSerCliente()}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="botao-vivo inline-flex h-12 items-center bg-primary px-6 text-base font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                Criar conta grátis
-              </Link>
-              <p className="mt-4 text-sm text-muted-foreground">Sem cartão de crédito.</p>
+                Quero ser cliente
+              </a>
+              <p className="mt-4 text-sm text-muted-foreground">Exclusivo para clientes convidados.</p>
             </div>
           </div>
         </section>
@@ -359,7 +368,7 @@ function Landing() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground md:px-6">
           <span>Ofício</span>
           <Link to="/imposto-2027" className="inline-flex h-11 items-center text-foreground md:h-auto">
-            <span className="link-vivo">Calculadora de imposto 2027</span>
+            <span className="link-vivo">Imposto em 2027</span>
           </Link>
           <span>Feito para quem trabalha na rua</span>
         </div>
