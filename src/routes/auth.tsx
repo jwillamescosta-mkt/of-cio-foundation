@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { enderecoDaPagina } from "@/lib/site";
 import { mensagemErroAuth } from "@/lib/erros-auth";
+import { OpcoesRamo } from "@/components/escolher-ramo";
+import type { Segmento } from "@/lib/segmentos";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -47,6 +49,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [ramo, setRamo] = useState<Segmento | null>(null);
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -62,13 +65,19 @@ function AuthPage() {
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
+    if (!ramo) {
+      toast.error("Escolha o seu ramo", {
+        description: "O Ofício mostra a tabela de preços e os insumos do seu ramo.",
+      });
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { display_name: displayName },
+        data: { display_name: displayName, segment: ramo },
       },
     });
     setLoading(false);
@@ -252,6 +261,12 @@ function AuthPage() {
                   Mínimo de 6 caracteres. Evite senhas comuns, como 123456 ou o seu nome.
                 </p>
               </div>
+              <fieldset className="space-y-2">
+                <legend id="ramo-cadastro-titulo" className="text-sm font-medium">
+                  Qual é o seu ramo?
+                </legend>
+                <OpcoesRamo id="ramo-cadastro" valor={ramo} onMudar={setRamo} />
+              </fieldset>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Criar conta

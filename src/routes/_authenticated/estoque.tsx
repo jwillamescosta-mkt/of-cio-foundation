@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, Loader2, MessageCircle, Package, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,6 @@ import {
   custoUnitario,
   formatarCustoUnitario,
   formatarQtd,
-  insumosEstofados,
   listaDeCompras,
   qtdParaCampo,
   rotuloMovimento,
@@ -110,16 +110,17 @@ function EstoquePage() {
     return [...mapa.entries()];
   }, [insumos, ativos, mostrarInativos]);
 
+  const { ramo } = useAjustesEmpresa();
   const modelo = useMutation({
     mutationFn: async () => {
-      for (const i of insumosEstofados) {
+      for (const i of ramo.insumos) {
         await salvar({
           data: { name: i.name, category: i.category, unit: i.unit, min_qty: i.min_qty },
         });
       }
     },
     onSuccess: () => {
-      toast.success("Lista de estofados criada", {
+      toast.success(`Lista de ${ramo.rotulo.toLowerCase()} criada`, {
         description: "Lance a primeira compra ou ajuste a quantidade de cada um.",
       });
       qc.invalidateQueries({ queryKey: ["insumos"] });
@@ -194,8 +195,8 @@ function EstoquePage() {
             Cadastre os produtos que você usa
           </h3>
           <p className="mt-1 max-w-md text-base text-muted-foreground">
-            Comece pela lista de estofados: detergente, removedor de manchas, impermeabilizante e
-            material. Depois você lança a compra e o estoque entra com o custo.
+            Comece pela lista de {ramo.rotulo.toLowerCase()}: {ramo.resumoInsumos}. Depois você
+            lança a compra e o estoque entra com o custo.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-5">
             <Button
@@ -204,7 +205,7 @@ function EstoquePage() {
               disabled={modelo.isPending}
             >
               {modelo.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Usar a lista de estofados
+              Usar a lista de {ramo.rotulo.toLowerCase()}
             </Button>
             <LinkAcao onClick={() => setInsumoAberto({})}>Começar do zero</LinkAcao>
           </div>

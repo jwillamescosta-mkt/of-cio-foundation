@@ -24,6 +24,7 @@ import {
   type UnidadeCobranca,
 } from "@/lib/medidas";
 import { modelosTabela, type NomeModeloTabela } from "@/lib/modelos-tabela";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { listarInsumos, salvarConsumoItem } from "@/lib/estoque.functions";
 import {
   campoParaQtd,
@@ -65,6 +66,7 @@ function TabelaPage() {
   const [nivelAberto, setNivelAberto] = useState<Partial<Nivel> | null>(null);
   const [itemAberto, setItemAberto] = useState<Partial<Item> | null>(null);
 
+  const { ramo } = useAjustesEmpresa();
   const modelo = useMutation({
     mutationFn: (nome: NomeModeloTabela) => criarModelo({ data: { modelo: nome } }),
     onSuccess: (_r, nome) => {
@@ -124,20 +126,23 @@ function TabelaPage() {
             Você só coloca os preços.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {(Object.keys(modelosTabela) as NomeModeloTabela[]).map((nome, i) => (
-              <Button
-                key={nome}
-                variant={i === 0 ? "default" : "outline"}
-                className={i === 0 ? "botao-vivo" : undefined}
-                onClick={() => modelo.mutate(nome)}
-                disabled={modelo.isPending}
-              >
-                {modelo.isPending && modelo.variables === nome && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                Usar a tabela de {nome === "marcenaria" ? "marcenaria" : "estofados"}
-              </Button>
-            ))}
+            {/* A tabela do ramo da empresa vem primeiro; a outra continua disponível */}
+            {(Object.keys(modelosTabela) as NomeModeloTabela[])
+              .sort((a, b) => Number(b === ramo.modeloTabela) - Number(a === ramo.modeloTabela))
+              .map((nome, i) => (
+                <Button
+                  key={nome}
+                  variant={i === 0 ? "default" : "outline"}
+                  className={i === 0 ? "botao-vivo" : undefined}
+                  onClick={() => modelo.mutate(nome)}
+                  disabled={modelo.isPending}
+                >
+                  {modelo.isPending && modelo.variables === nome && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  Usar a tabela de {nome === "marcenaria" ? "marcenaria" : "estofados"}
+                </Button>
+              ))}
             <LinkAcao onClick={() => setNivelAberto({})}>Começar do zero</LinkAcao>
           </div>
         </div>
@@ -421,6 +426,7 @@ function FichaItem({
   aoFechar: () => void;
 }) {
   const qc = useQueryClient();
+  const { ramo } = useAjustesEmpresa();
   const salvar = useServerFn(salvarItemTabela);
   const salvarConsumo = useServerFn(salvarConsumoItem);
   const [consumo, setConsumo] = useState<LinhaConsumo[]>([]);
@@ -577,12 +583,12 @@ function FichaItem({
             setNome(e.target.value);
             setErro(undefined);
           }}
-          placeholder="Sofá 3 lugares"
+          placeholder={ramo.exemploItem}
         />
       </Campo>
       <Campo
         rotulo="Grupo"
-        dica="Sofás, Cadeiras, Colchões. Serve para organizar a lista."
+        dica={`${ramo.exemploGrupos}. Serve para organizar a lista.`}
         htmlFor="item-cat"
       >
         <Input

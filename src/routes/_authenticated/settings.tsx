@@ -15,15 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { CampoCorDoApp, CampoRamo } from "@/components/ajustes-empresa";
 import { Loader2, Upload, ImageIcon, PenLine } from "lucide-react";
-import {
-  maskCPF,
-  maskCNPJ,
-  maskCEP,
-  onlyDigits,
-  isValidCPF,
-  isValidCNPJ,
-} from "@/lib/format";
+import { maskCPF, maskCNPJ, maskCEP, onlyDigits, isValidCPF, isValidCNPJ } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -132,8 +126,7 @@ function SettingsPage() {
       bank_name: data.bank_name ?? "",
       bank_agency: data.bank_agency ?? "",
       bank_account: data.bank_account ?? "",
-      bank_account_type:
-        (data.bank_account_type as "checking" | "savings" | null) ?? "checking",
+      bank_account_type: (data.bank_account_type as "checking" | "savings" | null) ?? "checking",
       pix_key: data.pix_key ?? "",
       pix_key_type:
         (data.pix_key_type as "cpf" | "cnpj" | "email" | "phone" | "random" | null) ?? "email",
@@ -253,6 +246,20 @@ function SettingsPage() {
         </Field>
       </Section>
 
+      <Section
+        title="Cor do app"
+        description="A cor principal das telas: botões, links e destaques. Vale para todos da empresa."
+      >
+        <CampoCorDoApp />
+      </Section>
+
+      <Section
+        title="Ramo"
+        description="Decide a tabela de preços modelo, a lista de insumos e o contrato que o app mostra primeiro."
+      >
+        <CampoRamo />
+      </Section>
+
       <Section title="Dados fiscais" description="Usado nos documentos oficiais.">
         <Field label="Tipo">
           <Select
@@ -268,10 +275,7 @@ function SettingsPage() {
             </SelectContent>
           </Select>
         </Field>
-        <Field
-          label={form.document_type === "cnpj" ? "CNPJ" : "CPF"}
-          className="md:col-span-2"
-        >
+        <Field label={form.document_type === "cnpj" ? "CNPJ" : "CPF"} className="md:col-span-2">
           <Input
             className="font-mono"
             value={

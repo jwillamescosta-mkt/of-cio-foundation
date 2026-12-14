@@ -1,0 +1,103 @@
+/**
+ * Ramos de atuação que o Ofício atende. A empresa escolhe o ramo no cadastro (ou na
+ * primeira entrada) e pode trocar em Configurações. O ramo decide o que o app mostra
+ * primeiro: a tabela de preços modelo, a lista de insumos, o texto do contrato e a
+ * observação do certificado. Nada some para quem trocar de ramo: as duas tabelas
+ * modelo continuam disponíveis.
+ *
+ * Este arquivo só importa arquivos puros: os testes rodam direto no Node.
+ */
+import type { Unidade } from "./estoque.ts";
+import { insumosEstofados } from "./estoque.ts";
+import type { NomeModeloTabela } from "./modelos-tabela.ts";
+
+export type Segmento = "estofados" | "marcenaria";
+
+export type InsumoModelo = { name: string; category: string; unit: Unidade; min_qty: number };
+
+export type ConfigSegmento = {
+  valor: Segmento;
+  rotulo: string;
+  /** Uma linha que ajuda a pessoa a se reconhecer na escolha. */
+  descricao: string;
+  /** Tabela de preços oferecida quando a tabela está vazia. */
+  modeloTabela: NomeModeloTabela;
+  /** Lista de insumos oferecida quando o estoque está vazio. */
+  insumos: readonly InsumoModelo[];
+  /** Resumo da lista de insumos, para o convite na tela de estoque. */
+  resumoInsumos: string;
+  /** Exemplo de nome de item na tabela de preços. */
+  exemploItem: string;
+  /** Exemplos de grupo de itens na tabela de preços. */
+  exemploGrupos: string;
+  /** Observação que já vem no certificado de garantia. */
+  observacaoCertificado: string;
+};
+
+/**
+ * Lista inicial para quem faz móveis planejados. Sem estoque e sem custo: o
+ * marceneiro lança a primeira compra ou ajusta a contagem depois.
+ */
+export const insumosMarcenaria: readonly InsumoModelo[] = [
+  { name: "Chapa de MDF 15 mm", category: "Chapas", unit: "un", min_qty: 4 },
+  { name: "Chapa de MDF 6 mm (fundo)", category: "Chapas", unit: "un", min_qty: 2 },
+  { name: "Fita de borda", category: "Acabamento", unit: "m", min_qty: 50 },
+  { name: "Cola de contato", category: "Acabamento", unit: "l", min_qty: 1 },
+  { name: "Dobradiça com amortecedor", category: "Ferragens", unit: "un", min_qty: 20 },
+  { name: "Corrediça telescópica", category: "Ferragens", unit: "par", min_qty: 10 },
+  { name: "Puxador", category: "Ferragens", unit: "un", min_qty: 10 },
+  { name: "Parafuso para MDF", category: "Fixação", unit: "cx", min_qty: 2 },
+  { name: "Bucha e parafuso de parede", category: "Fixação", unit: "cx", min_qty: 1 },
+];
+
+export const segmentos: Record<Segmento, ConfigSegmento> = {
+  estofados: {
+    valor: "estofados",
+    rotulo: "Estofados",
+    descricao: "Limpeza e impermeabilização de sofás, colchões, cadeiras e tapetes.",
+    modeloTabela: "estofados",
+    insumos: insumosEstofados,
+    resumoInsumos: "detergente, removedor de manchas, impermeabilizante e material",
+    exemploItem: "Sofá 3 lugares",
+    exemploGrupos: "Sofás, Cadeiras, Colchões",
+    observacaoCertificado: "Evite usar as peças até secarem por completo.",
+  },
+  marcenaria: {
+    valor: "marcenaria",
+    rotulo: "Marcenaria",
+    descricao: "Móveis planejados e sob medida: cozinha, quarto, sala e banheiro.",
+    modeloTabela: "marcenaria",
+    insumos: insumosMarcenaria,
+    resumoInsumos: "chapas de MDF, fita de borda, ferragens e fixação",
+    exemploItem: "Armário aéreo",
+    exemploGrupos: "Cozinha, Quarto, Sala",
+    observacaoCertificado:
+      "Limpe com pano úmido e sabão neutro, sem produtos abrasivos. Não coloque peso acima do que as prateleiras suportam.",
+  },
+};
+
+export const listaSegmentos: readonly ConfigSegmento[] = [
+  segmentos.estofados,
+  segmentos.marcenaria,
+];
+
+/** Valor do banco para um ramo conhecido, ou null quando não há ou é desconhecido. */
+export function segmentoValido(v: unknown): Segmento | null {
+  return v === "estofados" || v === "marcenaria" ? v : null;
+}
+
+/**
+ * Ramo da empresa como o banco devolve:
+ * - "estofados" ou "marcenaria": a escolha;
+ * - null: a empresa ainda não escolheu, o app pergunta;
+ * - undefined: o banco ainda não tem a coluna (antes da atualização), vale estofados
+ *   e o app não pergunta, para não mudar nada para quem já usa.
+ */
+export function situacaoSegmento(v: unknown): { segmento: Segmento; perguntar: boolean } {
+  const valido = segmentoValido(v);
+  if (valido) return { segmento: valido, perguntar: false };
+  return { segmento: "estofados", perguntar: v === null };
+}
+
+export const configSegmento = (s: Segmento | null | undefined): ConfigSegmento =>
+  segmentos[segmentoValido(s) ?? "estofados"];

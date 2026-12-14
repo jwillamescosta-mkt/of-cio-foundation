@@ -320,6 +320,8 @@ export type Database = {
             | Database["public"]["Enums"]["bank_account_type"]
             | null
           bank_agency: string | null
+          brand_color: string | null
+          brand_source: string
           bank_name: string | null
           created_at: string
           document_number: string | null
@@ -331,6 +333,7 @@ export type Database = {
           phone: string | null
           pix_key: string | null
           pix_key_type: Database["public"]["Enums"]["pix_key_type"] | null
+          segment: string | null
           signature_url: string | null
           timezone: string
           updated_at: string
@@ -349,6 +352,8 @@ export type Database = {
             | Database["public"]["Enums"]["bank_account_type"]
             | null
           bank_agency?: string | null
+          brand_color?: string | null
+          brand_source?: string
           bank_name?: string | null
           created_at?: string
           document_number?: string | null
@@ -360,6 +365,7 @@ export type Database = {
           phone?: string | null
           pix_key?: string | null
           pix_key_type?: Database["public"]["Enums"]["pix_key_type"] | null
+          segment?: string | null
           signature_url?: string | null
           timezone?: string
           updated_at?: string
@@ -377,6 +383,8 @@ export type Database = {
             | Database["public"]["Enums"]["bank_account_type"]
             | null
           bank_agency?: string | null
+          brand_color?: string | null
+          brand_source?: string
           bank_name?: string | null
           created_at?: string
           document_number?: string | null
@@ -388,6 +396,7 @@ export type Database = {
           phone?: string | null
           pix_key?: string | null
           pix_key_type?: Database["public"]["Enums"]["pix_key_type"] | null
+          segment?: string | null
           signature_url?: string | null
           timezone?: string
           updated_at?: string

@@ -29,6 +29,13 @@
       "when": 1797195875612,
       "tag": "0003_insumos_e_estoque",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797297000000,
+      "tag": "0004_segmento_e_identidade",
+      "breakpoints": true
     }
   ]
 }
