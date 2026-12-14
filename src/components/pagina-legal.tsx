@@ -34,8 +34,7 @@ export function PaginaLegal({ titulo, secoes }: { titulo: string; secoes: SecaoL
           {titulo}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Versão de {VERSAO_TEXTOS_LEGAIS}. Responsável: {RESPONSAVEL.nome}
-          {RESPONSAVEL.documento ? `, ${RESPONSAVEL.documento}` : ""}, {RESPONSAVEL.cidade}.
+          Versão de {VERSAO_TEXTOS_LEGAIS}. Responsável: {RESPONSAVEL.nome}, {RESPONSAVEL.cidade}.
         </p>
 
         <div className="mt-8 space-y-8">

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   POLITICA_DE_PRIVACIDADE,
+  RESPONSAVEL,
   TERMOS_DE_USO,
   mensagemExcluirConta,
   nomeArquivoMeusDados,
@@ -46,4 +47,10 @@ test("mensagem de exclusão inclui o e-mail quando existe", () => {
 
 test("nome do arquivo da cópia tem a data", () => {
   assert.equal(nomeArquivoMeusDados(new Date(2026, 11, 4)), "oficio-meus-dados-2026-12-04.json");
+});
+
+test("responsável aparece só com nome e cidade, sem CPF ou CNPJ", () => {
+  assert.deepEqual(Object.keys(RESPONSAVEL).sort(), ["cidade", "nome"]);
+  const t = JSON.stringify(RESPONSAVEL) + textoDe(POLITICA_DE_PRIVACIDADE) + textoDe(TERMOS_DE_USO);
+  assert.doesNotMatch(t, /\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
 });
