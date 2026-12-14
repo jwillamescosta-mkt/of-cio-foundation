@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { enderecoDaPagina } from "@/lib/site";
 import { mensagemErroAuth } from "@/lib/erros-auth";
+import { cadastroRecusadoPorConvite, linkQueroSerCliente } from "@/lib/convites";
 import { OpcoesOficio } from "@/components/escolher-oficio";
 import type { Segmento } from "@/lib/segmentos";
 
@@ -18,8 +19,7 @@ export const Route = createFileRoute("/auth")({
       { title: "Entrar ou criar conta — Ofício" },
       {
         name: "description",
-        content:
-          "Entre ou crie sua conta no Ofício para montar orçamentos com a sua marca e organizar seus clientes.",
+        content: "Entre na sua conta do Ofício. O cadastro é só para clientes convidados.",
       },
       { property: "og:title", content: "Entrar ou criar conta — Ofício" },
       {
@@ -50,6 +50,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [ramo, setRamo] = useState<Segmento | null>(null);
+  // E-mail fora da lista de convidados: o banco recusou o cadastro
+  const [recusado, setRecusado] = useState(false);
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -81,6 +83,11 @@ function AuthPage() {
       },
     });
     setLoading(false);
+    if (error && cadastroRecusadoPorConvite(error)) {
+      setRecusado(true);
+      setPassword("");
+      return;
+    }
     if (error) {
       toast.error("Não foi possível criar a conta", {
         description: mensagemErroAuth(error, "criar"),
@@ -144,6 +151,7 @@ function AuthPage() {
           onValueChange={(v) => {
             setTab(v as typeof tab);
             setEsqueci(false);
+            setRecusado(false);
           }}
         >
           <TabsList className="grid w-full grid-cols-2">
@@ -224,60 +232,101 @@ function AuthPage() {
           </TabsContent>
 
           <TabsContent value="signup" className="mt-6">
-            <form onSubmit={handleSignUp} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nome</Label>
-                <Input
-                  id="name"
-                  type="text"
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Como podemos te chamar"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email-signup">E-mail</Label>
-                <Input
-                  id="email-signup"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@exemplo.com"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password-signup">Senha</Label>
-                <Input
-                  id="password-signup"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Mínimo de 6 caracteres. Evite senhas comuns, como 123456 ou o seu nome.
+            {recusado ? (
+              <ConviteNecessario
+                email={email}
+                onOutroEmail={() => {
+                  setRecusado(false);
+                  setEmail("");
+                }}
+              />
+            ) : (
+              <form onSubmit={handleSignUp} className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  O Ofício é só para clientes convidados. Use o e-mail que você combinou com a
+                  gente.
                 </p>
-              </div>
-              <fieldset className="space-y-2">
-                <legend id="oficio-cadastro-titulo" className="text-sm font-medium">
-                  Qual é o seu ofício?
-                </legend>
-                <p className="text-xs text-muted-foreground">
-                  Assim o Ofício mostra o que você precisa no dia a dia.
-                </p>
-                <OpcoesOficio id="oficio-cadastro" valor={ramo} onMudar={setRamo} />
-              </fieldset>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Criar conta
-              </Button>
-            </form>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nome</Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Como podemos te chamar"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email-signup">E-mail</Label>
+                  <Input
+                    id="email-signup"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="voce@exemplo.com"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password-signup">Senha</Label>
+                  <Input
+                    id="password-signup"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Mínimo de 6 caracteres. Evite senhas comuns, como 123456 ou o seu nome.
+                  </p>
+                </div>
+                <fieldset className="space-y-2">
+                  <legend id="oficio-cadastro-titulo" className="text-sm font-medium">
+                    Qual é o seu ofício?
+                  </legend>
+                  <p className="text-xs text-muted-foreground">
+                    Assim o Ofício mostra o que você precisa no dia a dia.
+                  </p>
+                  <OpcoesOficio id="oficio-cadastro" valor={ramo} onMudar={setRamo} />
+                </fieldset>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Criar conta
+                </Button>
+              </form>
+            )}
           </TabsContent>
         </Tabs>
       </div>
+    </div>
+  );
+}
+
+/** Aviso para quem tentou criar conta com um e-mail que não está na lista. */
+function ConviteNecessario({ email, onOutroEmail }: { email: string; onOutroEmail: () => void }) {
+  return (
+    <div className="space-y-4" role="status">
+      <h2 className="text-[19px] font-medium text-foreground">
+        O Ofício é só para clientes convidados
+      </h2>
+      <p className="text-base text-muted-foreground">
+        O e-mail <span className="break-all text-foreground">{email}</span> ainda não está liberado.
+        Fale com a gente no WhatsApp para ser cliente. Se você já combinou, confira se digitou o
+        mesmo e-mail.
+      </p>
+      <a
+        href={linkQueroSerCliente()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="botao-vivo inline-flex h-12 w-full items-center justify-center bg-primary px-6 text-base font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Quero ser cliente
+      </a>
+      <Button type="button" variant="outline" className="h-12 w-full" onClick={onOutroEmail}>
+        Tentar com outro e-mail
+      </Button>
     </div>
   );
 }

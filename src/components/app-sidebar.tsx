@@ -9,6 +9,7 @@ import {
   Calculator,
   Settings,
   LogOut,
+  MailPlus,
 } from "lucide-react";
 import {
   Sidebar,
@@ -26,6 +27,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePodeVerConvites } from "@/lib/use-pode-ver-convites";
 
 // Mesmos destinos da barra inferior do celular. Recibo, contrato e certificado saem do
 // orçamento aprovado, por isso não têm item próprio. Um item com enabled: false aparece
@@ -44,6 +46,9 @@ const secondaryItems = [
   { title: "Configurações", url: "/settings", icon: Settings, enabled: true },
 ] as const;
 
+// Só a conta dona do Ofício vê
+const itemConvites = { title: "Convites", url: "/convites", icon: MailPlus, enabled: true } as const;
+
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
@@ -52,6 +57,8 @@ export function AppSidebar() {
   });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const convites = usePodeVerConvites();
+  const itensConta = convites.data?.pode ? [...secondaryItems, itemConvites] : secondaryItems;
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -114,7 +121,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Conta</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {secondaryItems.map((item) => {
+              {itensConta.map((item) => {
                 const isActive = currentPath.startsWith(item.url);
                 return (
                   <SidebarMenuItem key={item.title}>

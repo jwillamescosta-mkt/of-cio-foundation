@@ -194,6 +194,31 @@ export type Database = {
           },
         ]
       }
+      invited_emails: {
+        Row: {
+          created_at: string
+          email: string
+          invited_by: string | null
+          note: string | null
+          signed_up_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          invited_by?: string | null
+          note?: string | null
+          signed_up_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          invited_by?: string | null
+          note?: string | null
+          signed_up_at?: string | null
+        }
+        Relationships: []
+      }
       issued_documents: {
         Row: {
           amount_cents: number | null

@@ -53,3 +53,13 @@ O app entregava mais do que os três cartões contavam. Entraram na página, tod
 - Contrato com sinal para reservar a data, recibo com valor por extenso, observações e origem do cliente.
 
 **Nicho.** A única tabela modelo e os textos de contrato e certificado do app são de higienização de estofados. Por decisão do Willames, a página cita os dois serviços: "Para ar-condicionado, higienização de estofados e outros serviços". Os exemplos continuam de ar-condicionado.
+
+## Cadastro só por convite (14/12/2026)
+
+O Ofício passou a ser produto para clientes convidados. O que mudou na página:
+
+- As chamadas "Criar conta grátis" viraram "Quero ser cliente", que abre o WhatsApp profissional. A linha abaixo diz "Exclusivo para clientes convidados".
+- O cartão da calculadora virou "Imposto em 2027: exclusivo para clientes". A página `/imposto-2027` não tem mais a calculadora: explica o que ela mostra e leva ao WhatsApp. A calculadora segue em `/calculadora`, dentro do app.
+- Nova pergunta frequente: "Como faço para usar o Ofício?".
+- Os pontos 6 e 10 acima e a frase "Tirar o atrito da chamada" da estratégia ficaram para trás: a chamada agora é falar com a gente, não criar conta sozinho.
+- O número do WhatsApp fica em `src/lib/convites.ts`. Os e-mails liberados ficam só no banco (tabela `invited_emails`), nunca no código, porque o repositório é público.
