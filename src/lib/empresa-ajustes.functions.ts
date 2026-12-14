@@ -1,5 +1,5 @@
 /**
- * Ramo de atuação e identidade visual da empresa. Ficam fora de profile.functions
+ * Ofício (segmento) e identidade visual da empresa. Ficam fora de profile.functions
  * porque são ajustes que salvam na hora, sem o formulário de dados da empresa.
  */
 import { createServerFn } from "@tanstack/react-start";
@@ -25,7 +25,7 @@ export const lerAjustesEmpresa = createServerFn({ method: "GET" })
     const { segmento, perguntar } = situacaoSegmento(linha.segment);
     return {
       segmento,
-      // Só quem pode mudar os dados da empresa responde a pergunta do ramo
+      // Só quem pode mudar os dados da empresa responde a pergunta do ofício
       perguntarSegmento: perguntar && empresa.podeEditar,
       fonteMarca: fonteMarca(linha.brand_source),
       corMarca: normalizarHex(linha.brand_color),

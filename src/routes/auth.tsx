@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { enderecoDaPagina } from "@/lib/site";
 import { mensagemErroAuth } from "@/lib/erros-auth";
-import { OpcoesRamo } from "@/components/escolher-ramo";
+import { OpcoesOficio } from "@/components/escolher-oficio";
 import type { Segmento } from "@/lib/segmentos";
 
 export const Route = createFileRoute("/auth")({
@@ -66,8 +66,8 @@ function AuthPage() {
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (!ramo) {
-      toast.error("Escolha o seu ramo", {
-        description: "O Ofício mostra a tabela de preços e os insumos do seu ramo.",
+      toast.error("Escolha o seu ofício", {
+        description: "Assim o Ofício mostra o que você precisa no dia a dia.",
       });
       return;
     }
@@ -262,10 +262,13 @@ function AuthPage() {
                 </p>
               </div>
               <fieldset className="space-y-2">
-                <legend id="ramo-cadastro-titulo" className="text-sm font-medium">
-                  Qual é o seu ramo?
+                <legend id="oficio-cadastro-titulo" className="text-sm font-medium">
+                  Qual é o seu ofício?
                 </legend>
-                <OpcoesRamo id="ramo-cadastro" valor={ramo} onMudar={setRamo} />
+                <p className="text-xs text-muted-foreground">
+                  Assim o Ofício mostra o que você precisa no dia a dia.
+                </p>
+                <OpcoesOficio id="oficio-cadastro" valor={ramo} onMudar={setRamo} />
               </fieldset>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

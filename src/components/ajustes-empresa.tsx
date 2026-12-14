@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { OpcoesRamo } from "@/components/escolher-ramo";
+import { OpcoesOficio } from "@/components/escolher-oficio";
 import { salvarIdentidade } from "@/lib/empresa-ajustes.functions";
 import {
   CARVAO,
@@ -19,26 +19,26 @@ import {
   type FonteMarca,
 } from "@/lib/identidade";
 import { configSegmento } from "@/lib/segmentos";
-import { chaveAjustesEmpresa, useAjustesEmpresa, useSalvarRamo } from "@/lib/use-ajustes-empresa";
+import { chaveAjustesEmpresa, useAjustesEmpresa, useSalvarOficio } from "@/lib/use-ajustes-empresa";
 
-/** Troca de ramo em Configurações. Salva na hora. */
-export function CampoRamo() {
+/** Troca de ofício em Configurações. Salva na hora. */
+export function CampoOficio() {
   const { data } = useAjustesEmpresa();
-  const salvar = useSalvarRamo();
+  const salvar = useSalvarOficio();
   return (
     <div className="md:col-span-3">
-      <p id="ramo-config-titulo" className="sr-only">
-        Ramo da empresa
+      <p id="oficio-config-titulo" className="sr-only">
+        Seu ofício
       </p>
-      <OpcoesRamo
-        id="ramo-config"
+      <OpcoesOficio
+        id="oficio-config"
         valor={data?.segmento ?? null}
         desativado={!data?.podeEditar || salvar.isPending}
         onMudar={(s) =>
           salvar.mutate(s, {
             onSuccess: () =>
-              toast.success(`Ramo: ${configSegmento(s).rotulo}`, {
-                description: "A tabela modelo, os insumos e o contrato seguem esse ramo.",
+              toast.success(`Seu ofício: ${configSegmento(s).profissao}`, {
+                description: "A tabela modelo, os insumos e o contrato seguem esse ofício.",
               }),
           })
         }

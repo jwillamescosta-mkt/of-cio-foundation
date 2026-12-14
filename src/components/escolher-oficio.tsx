@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { listaSegmentos, segmentoValido, type Segmento } from "@/lib/segmentos";
-import { useSalvarRamo } from "@/lib/use-ajustes-empresa";
+import { useSalvarOficio } from "@/lib/use-ajustes-empresa";
 
-/** Opções de ramo, uma por linha, com a descrição embaixo do nome. */
-export function OpcoesRamo({
+/** Opções de ofício, uma por linha, com a descrição embaixo do nome. */
+export function OpcoesOficio({
   id,
   valor,
   onMudar,
@@ -37,7 +37,7 @@ export function OpcoesRamo({
         >
           <RadioGroupItem id={`${id}-${s.valor}`} value={s.valor} className="mt-1" />
           <span>
-            <span className="block text-base text-foreground">{s.rotulo}</span>
+            <span className="block text-base text-foreground">{s.profissao}</span>
             <span className="block text-sm text-muted-foreground">{s.descricao}</span>
           </span>
         </Label>
@@ -47,12 +47,12 @@ export function OpcoesRamo({
 }
 
 /**
- * Pergunta da primeira entrada, para a empresa que ainda não disse o ramo.
+ * Pergunta da primeira entrada, para a empresa que ainda não disse o ofício.
  * Ocupa a tela toda: o app só mostra o que serve depois da resposta.
  */
-export function PerguntaRamo() {
+export function PerguntaOficio() {
   const [escolha, setEscolha] = useState<Segmento | null>(null);
-  const salvar = useSalvarRamo();
+  const salvar = useSalvarOficio();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <form
@@ -62,15 +62,15 @@ export function PerguntaRamo() {
           if (escolha) salvar.mutate(escolha);
         }}
       >
-        <h1 id="ramo-inicio-titulo" className="text-2xl font-medium tracking-tight">
-          Qual é o seu ramo?
+        <h1 id="oficio-inicio-titulo" className="text-2xl font-medium tracking-tight">
+          Qual é o seu ofício?
         </h1>
         <p className="mt-2 text-base text-muted-foreground">
-          O Ofício mostra primeiro a tabela de preços, os insumos e o contrato do seu ramo. Você
-          pode trocar depois em Configurações.
+          Assim o Ofício mostra o que você precisa no dia a dia. Dá para trocar depois em
+          Configurações.
         </p>
         <div className="mt-6 bg-card px-4">
-          <OpcoesRamo id="ramo-inicio" valor={escolha} onMudar={setEscolha} />
+          <OpcoesOficio id="oficio-inicio" valor={escolha} onMudar={setEscolha} />
         </div>
         <Button
           type="submit"

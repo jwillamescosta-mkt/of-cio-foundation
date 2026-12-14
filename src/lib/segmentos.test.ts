@@ -66,3 +66,10 @@ test("contrato muda as cláusulas do ramo e mantém as comuns", async () => {
     assert.ok(lista.at(-1)!.startsWith("Foro"));
   }
 });
+
+test('opções da pergunta "Qual é o seu ofício?" são profissões', () => {
+  assert.deepEqual(
+    listaSegmentos.map((s) => s.profissao),
+    ["Higienização de estofados", "Marceneiro"],
+  );
+});

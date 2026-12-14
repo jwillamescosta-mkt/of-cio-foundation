@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CampoCorDoApp, CampoRamo } from "@/components/ajustes-empresa";
+import { CampoCorDoApp, CampoOficio } from "@/components/ajustes-empresa";
 import { Loader2, Upload, ImageIcon, PenLine } from "lucide-react";
 import { maskCPF, maskCNPJ, maskCEP, onlyDigits, isValidCPF, isValidCNPJ } from "@/lib/format";
 
@@ -254,10 +254,10 @@ function SettingsPage() {
       </Section>
 
       <Section
-        title="Ramo"
+        title="Seu ofício"
         description="Decide a tabela de preços modelo, a lista de insumos e o contrato que o app mostra primeiro."
       >
-        <CampoRamo />
+        <CampoOficio />
       </Section>
 
       <Section title="Dados fiscais" description="Usado nos documentos oficiais.">

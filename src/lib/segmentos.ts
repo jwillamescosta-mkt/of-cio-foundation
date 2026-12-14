@@ -1,8 +1,8 @@
 /**
- * Ramos de atuação que o Ofício atende. A empresa escolhe o ramo no cadastro (ou na
- * primeira entrada) e pode trocar em Configurações. O ramo decide o que o app mostra
+ * Ofícios que o app atende (nome interno: segmento). A empresa escolhe o ofício no cadastro
+ * (ou na primeira entrada) e pode trocar em Configurações. O ofício decide o que o app mostra
  * primeiro: a tabela de preços modelo, a lista de insumos, o texto do contrato e a
- * observação do certificado. Nada some para quem trocar de ramo: as duas tabelas
+ * observação do certificado. Nada some para quem trocar de ofício: as duas tabelas
  * modelo continuam disponíveis.
  *
  * Este arquivo só importa arquivos puros: os testes rodam direto no Node.
@@ -17,7 +17,10 @@ export type InsumoModelo = { name: string; category: string; unit: Unidade; min_
 
 export type ConfigSegmento = {
   valor: Segmento;
+  /** Nome da área, usado em frases como "lista de marcenaria". */
   rotulo: string;
+  /** Como a pessoa se reconhece na pergunta "Qual é o seu ofício?". */
+  profissao: string;
   /** Uma linha que ajuda a pessoa a se reconhecer na escolha. */
   descricao: string;
   /** Tabela de preços oferecida quando a tabela está vazia. */
@@ -54,6 +57,7 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
   estofados: {
     valor: "estofados",
     rotulo: "Estofados",
+    profissao: "Higienização de estofados",
     descricao: "Limpeza e impermeabilização de sofás, colchões, cadeiras e tapetes.",
     modeloTabela: "estofados",
     insumos: insumosEstofados,
@@ -65,6 +69,7 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
   marcenaria: {
     valor: "marcenaria",
     rotulo: "Marcenaria",
+    profissao: "Marceneiro",
     descricao: "Móveis planejados e sob medida: cozinha, quarto, sala e banheiro.",
     modeloTabela: "marcenaria",
     insumos: insumosMarcenaria,
@@ -81,13 +86,13 @@ export const listaSegmentos: readonly ConfigSegmento[] = [
   segmentos.marcenaria,
 ];
 
-/** Valor do banco para um ramo conhecido, ou null quando não há ou é desconhecido. */
+/** Valor do banco para um ofício conhecido, ou null quando não há ou é desconhecido. */
 export function segmentoValido(v: unknown): Segmento | null {
   return v === "estofados" || v === "marcenaria" ? v : null;
 }
 
 /**
- * Ramo da empresa como o banco devolve:
+ * Ofício da empresa como o banco devolve:
  * - "estofados" ou "marcenaria": a escolha;
  * - null: a empresa ainda não escolheu, o app pergunta;
  * - undefined: o banco ainda não tem a coluna (antes da atualização), vale estofados

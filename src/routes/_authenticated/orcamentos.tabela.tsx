@@ -122,11 +122,11 @@ function TabelaPage() {
           <Tags className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
           <h3 className="mt-4 text-[17px] font-medium text-foreground">Sua tabela está vazia</h3>
           <p className="mt-1 max-w-md text-base text-muted-foreground">
-            Comece por uma tabela pronta: três opções de serviço e os itens mais comuns do seu ramo.
-            Você só coloca os preços.
+            Comece por uma tabela pronta: três opções de serviço e os itens mais comuns do seu
+            ofício. Você só coloca os preços.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {/* A tabela do ramo da empresa vem primeiro; a outra continua disponível */}
+            {/* A tabela do ofício da empresa vem primeiro; a outra continua disponível */}
             {(Object.keys(modelosTabela) as NomeModeloTabela[])
               .sort((a, b) => Number(b === ramo.modeloTabela) - Number(a === ramo.modeloTabela))
               .map((nome, i) => (
