@@ -54,6 +54,8 @@ function larguraCaractere(ch: string, negrito: boolean) {
   if (ch === "…") return 1000;
   if (ch === "º" || ch === "ª") return 365;
   if (ch === "°") return 400;
+  if (ch === "²") return 333;
+  if (ch === "×") return 584;
   const b = base(ch);
   if (b && b !== ch && b.length === 1) return larguraCaractere(b, negrito);
   return 556;

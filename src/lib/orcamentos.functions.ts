@@ -4,11 +4,13 @@ import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { empresaDoUsuario } from "@/lib/empresa";
 import {
-  modeloEstofados,
+  comQuantidadeDasMedidas,
   type ItemOrcamento,
   type NivelOrcamento,
   type StatusOrcamento,
 } from "@/lib/orcamento";
+import { LIMITE_MEDIDA_MM, LIMITE_REPETICOES } from "@/lib/medidas";
+import { modeloTabela } from "@/lib/modelos-tabela";
 
 const texto = (max: number) =>
   z
@@ -21,6 +23,18 @@ const texto = (max: number) =>
 
 const centavos = z.number().int().min(0).max(100_000_000);
 const precos = z.record(z.string().max(64), centavos);
+const unidade = z.enum(["un", "m", "m2"]);
+const milimetros = z.number().int().min(0).max(LIMITE_MEDIDA_MM).nullable().optional();
+const medidasSchema = z
+  .object({
+    largura_mm: milimetros,
+    altura_mm: milimetros,
+    comprimento_mm: milimetros,
+    repeticoes: z.number().int().min(1).max(LIMITE_REPETICOES).nullable().optional(),
+  })
+  .nullable()
+  .optional();
+
 const data = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -63,10 +77,20 @@ export const listarTabela = createServerFn({ method: "GET" })
     };
   });
 
-/** Cria a tabela modelo de estofados, só se a empresa ainda não tem nenhum nível nem item. */
+/**
+ * Cria uma tabela modelo (estofados ou marcenaria), só se a empresa ainda não tem
+ * nenhum nível nem item. Sem modelo informado, usa estofados, como antes.
+ */
 export const criarTabelaModelo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) =>
+    z
+      .object({ modelo: z.enum(["estofados", "marcenaria"]).optional() })
+      .optional()
+      .parse(input ?? undefined),
+  )
+  .handler(async ({ data, context }) => {
+    const modelo = modeloTabela(data?.modelo);
     const { supabase, userId } = context;
     const { orgId } = await empresaDoUsuario(supabase, userId);
 
@@ -86,14 +110,19 @@ export const criarTabelaModelo = createServerFn({ method: "POST" })
 
     const { error: e1 } = await supabase
       .from("service_levels")
-      .insert(modeloEstofados.niveis.map((n, i) => ({ ...n, org_id: orgId, position: i })));
+      .insert(modelo.niveis.map((n, i) => ({ ...n, org_id: orgId, position: i })));
     if (e1) throw new Error(e1.message);
 
-    const { error: e2 } = await supabase
-      .from("catalog_items")
-      .insert(
-        modeloEstofados.itens.map((n, i) => ({ ...n, org_id: orgId, position: i, prices: {} })),
-      );
+    const { error: e2 } = await supabase.from("catalog_items").insert(
+      modelo.itens.map((n, i) => ({
+        category: n.category,
+        name: n.name,
+        unit: n.unit ?? "un",
+        org_id: orgId,
+        position: i,
+        prices: {},
+      })),
+    );
     if (e2) throw new Error(e2.message);
     return { ok: true };
   });
@@ -162,6 +191,7 @@ export const salvarItemTabela = createServerFn({ method: "POST" })
         id: z.string().uuid().optional(),
         name: z.string().trim().min(1, "Informe o nome").max(120),
         category: texto(60),
+        unit: unidade.optional(),
         prices: precos,
         active: z.boolean().optional(),
       })
@@ -310,6 +340,8 @@ const itemSchema = z.object({
   name: z.string().trim().min(1, "Toda peça precisa de nome").max(160),
   qty: z.number().min(0).max(10000),
   prices: precos,
+  unit: unidade.optional(),
+  medidas: medidasSchema,
 });
 
 const nivelSchema = z.object({
@@ -349,7 +381,10 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
       ...campos,
       chosen_level_id: escolhido,
       levels: campos.levels as unknown as NonNullable<Json>,
-      items: campos.items as unknown as NonNullable<Json>,
+      // Quantidade por metro ou m² sempre vem das medidas, não do que o navegador mandou
+      items: campos.items.map((i) =>
+        comQuantidadeDasMedidas(i as ItemOrcamento),
+      ) as unknown as NonNullable<Json>,
     };
 
     if (campos.client_id) {

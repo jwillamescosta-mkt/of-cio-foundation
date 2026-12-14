@@ -3,6 +3,13 @@
  * totais por nível e textos de status. Valores sempre em centavos.
  */
 
+import {
+  quantidadeMedida,
+  unidadeCobranca,
+  type MedidasItem,
+  type UnidadeCobranca,
+} from "./medidas.ts";
+
 export type NivelOrcamento = { id: string; name: string; description: string | null };
 
 export type ItemOrcamento = {
@@ -11,9 +18,14 @@ export type ItemOrcamento = {
   /** Item da tabela de preços de onde a linha veio (vazio em item avulso) */
   catalog_item_id: string | null;
   name: string;
+  /** Quantidade cobrada: peças, metros ou metros quadrados, conforme a unidade */
   qty: number;
   /** Preço unitário por nível, em centavos: { "<id do nível>": 15000 } */
   prices: Record<string, number>;
+  /** Como a linha é cobrada. Sem valor, é peça (orçamentos antigos). */
+  unit?: UnidadeCobranca;
+  /** Medidas da linha cobrada por metro ou metro quadrado */
+  medidas?: MedidasItem | null;
 };
 
 export type StatusOrcamento = "rascunho" | "enviado" | "aprovado" | "recusado";
@@ -56,8 +68,20 @@ export function precoNoNivel(item: ItemOrcamento, nivelId: string) {
   return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
 }
 
+/** Total da linha num nível, arredondado ao centavo (quantidade pode ter casas). */
 export function totalItem(item: ItemOrcamento, nivelId: string) {
-  return precoNoNivel(item, nivelId) * Math.max(0, item.qty || 0);
+  return Math.round(precoNoNivel(item, nivelId) * Math.max(0, item.qty || 0));
+}
+
+/**
+ * Linha com a quantidade recalculada das medidas, quando cobrada por metro ou m².
+ * Peça mantém a quantidade digitada. Usado antes de mostrar totais e de salvar.
+ */
+export function comQuantidadeDasMedidas(item: ItemOrcamento): ItemOrcamento {
+  const unit = unidadeCobranca(item.unit);
+  const q = quantidadeMedida(unit, item.medidas);
+  if (q === null) return { ...item, unit, medidas: null };
+  return { ...item, unit, qty: q };
 }
 
 export function subtotalNivel(itens: ItemOrcamento[], nivelId: string) {
