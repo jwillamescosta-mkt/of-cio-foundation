@@ -99,6 +99,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       ...dadosEmpresa,
       org_id: empresa.orgId,
       can_edit_org: empresa.podeEditar,
+      is_owner: empresa.ehDono,
     } as {
       id: string;
       email: string | null;
@@ -106,6 +107,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       avatar_url: string | null;
       org_id: string;
       can_edit_org: boolean;
+      is_owner: boolean;
     } & { [K in (typeof camposEmpresa)[number]]: NonNullable<ProfileInput[K]> | null };
   });
 
