@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { campoParaCentavos, centavosParaCampo } from "@/lib/orcamento";
 import {
   Sheet,
   SheetContent,
@@ -63,6 +64,11 @@ export function CampoDinheiro({
         value={valor}
         disabled={disabled}
         onChange={(e) => aoMudar(e.target.value.replace(/[^\d,.]/g, ""))}
+        // Ao sair do campo, mostra o valor como vai ser salvo: "220.5" vira "220,50"
+        onBlur={(e) => {
+          const c = campoParaCentavos(e.target.value);
+          if (c > 0) aoMudar(centavosParaCampo(c));
+        }}
         placeholder={placeholder}
         className="h-full w-full bg-transparent px-2 text-base tabular-nums text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm"
       />
