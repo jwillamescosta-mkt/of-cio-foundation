@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as Imposto2027RouteImport } from './routes/imposto-2027'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
+import { Route as AuthenticatedAjudaRouteImport } from './routes/_authenticated/ajuda'
 import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenticated/calculadora'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedConvitesRouteImport } from './routes/_authenticated/convites'
@@ -53,6 +54,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedAgendaRoute = AuthenticatedAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAjudaRoute = AuthenticatedAjudaRouteImport.update({
+  id: '/ajuda',
+  path: '/ajuda',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCalculadoraRoute =
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/imposto-2027': typeof Imposto2027Route
   '/reset-password': typeof ResetPasswordRoute
   '/agenda': typeof AuthenticatedAgendaRoute
+  '/ajuda': typeof AuthenticatedAjudaRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/convites': typeof AuthenticatedConvitesRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/imposto-2027': typeof Imposto2027Route
   '/reset-password': typeof ResetPasswordRoute
   '/agenda': typeof AuthenticatedAgendaRoute
+  '/ajuda': typeof AuthenticatedAjudaRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/convites': typeof AuthenticatedConvitesRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/imposto-2027': typeof Imposto2027Route
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
+  '/_authenticated/ajuda': typeof AuthenticatedAjudaRoute
   '/_authenticated/calculadora': typeof AuthenticatedCalculadoraRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/convites': typeof AuthenticatedConvitesRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/imposto-2027'
     | '/reset-password'
     | '/agenda'
+    | '/ajuda'
     | '/calculadora'
     | '/clientes'
     | '/convites'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/imposto-2027'
     | '/reset-password'
     | '/agenda'
+    | '/ajuda'
     | '/calculadora'
     | '/clientes'
     | '/convites'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/imposto-2027'
     | '/reset-password'
     | '/_authenticated/agenda'
+    | '/_authenticated/ajuda'
     | '/_authenticated/calculadora'
     | '/_authenticated/clientes'
     | '/_authenticated/convites'
@@ -268,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/agenda'
       fullPath: '/agenda'
       preLoaderRoute: typeof AuthenticatedAgendaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ajuda': {
+      id: '/_authenticated/ajuda'
+      path: '/ajuda'
+      fullPath: '/ajuda'
+      preLoaderRoute: typeof AuthenticatedAjudaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/calculadora': {
@@ -345,6 +364,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
+  AuthenticatedAjudaRoute: typeof AuthenticatedAjudaRoute
   AuthenticatedCalculadoraRoute: typeof AuthenticatedCalculadoraRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedConvitesRoute: typeof AuthenticatedConvitesRoute
@@ -359,6 +379,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
+  AuthenticatedAjudaRoute: AuthenticatedAjudaRoute,
   AuthenticatedCalculadoraRoute: AuthenticatedCalculadoraRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedConvitesRoute: AuthenticatedConvitesRoute,

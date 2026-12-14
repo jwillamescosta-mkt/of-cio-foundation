@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, MailPlus, Package, Settings } from "lucide-react";
+import { CircleHelp, LogOut, MailPlus, Package, Settings } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -24,6 +24,7 @@ const routeTitles: Record<string, string> = {
   "/calculadora": "Imposto 2027",
   "/settings": "Configurações",
   "/convites": "Convites",
+  "/ajuda": "Ajuda",
 };
 
 function getInitials(name?: string | null, email?: string | null) {
@@ -73,6 +74,14 @@ export function AppHeader() {
     <div className="flex flex-1 items-center justify-between gap-2">
       <h1 className="text-lg font-medium text-foreground md:text-sm">{title}</h1>
       <div className="flex items-center gap-1">
+        <Link
+          to="/ajuda"
+          aria-label="Ajuda"
+          title="Ajuda"
+          className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9 md:w-9"
+        >
+          <CircleHelp className="h-5 w-5" strokeWidth={1.5} />
+        </Link>
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -102,6 +111,12 @@ export function AppHeader() {
               <Link to="/estoque">
                 <Package className="h-4 w-4" strokeWidth={1.5} />
                 Estoque
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="h-11 md:h-9">
+              <Link to="/ajuda">
+                <CircleHelp className="h-4 w-4" strokeWidth={1.5} />
+                Ajuda
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="h-11 md:h-9">
