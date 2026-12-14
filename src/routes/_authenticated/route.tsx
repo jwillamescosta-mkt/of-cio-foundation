@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { EstiloDaMarca } from "@/components/marca-empresa";
 import { PerguntaOficio } from "@/components/escolher-oficio";
+import { AvisoPeriodoDeTeste } from "@/components/aviso-periodo-de-teste";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -42,6 +43,8 @@ function AuthedShell() {
           <AppHeader />
         </header>
         <main className="pb-barra flex-1 px-4 pt-5 md:p-6">
+          {/* Período de teste: aviso dos últimos dias e faixa de só leitura */}
+          <AvisoPeriodoDeTeste />
           {/* A chave faz cada tela entrar com o movimento padrão ao trocar de rota */}
           <div key={caminho} className="entrar">
             <Outlet />

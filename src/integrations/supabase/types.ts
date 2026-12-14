@@ -847,6 +847,73 @@ export type Database = {
           },
         ]
       }
+      trial_feedback: {
+        Row: {
+          created_at: string
+          decision: string
+          email: string
+          id: string
+          opinion: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decision: string
+          email: string
+          id?: string
+          opinion?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          email?: string
+          id?: string
+          opinion?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      trial_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string
+          ends_on: string
+          starts_on: string
+          subscribed_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email: string
+          ends_on: string
+          starts_on?: string
+          subscribed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          ends_on?: string
+          starts_on?: string
+          subscribed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trial_periods_email_fkey"
+            columns: ["email"]
+            isOneToOne: true
+            referencedRelation: "invited_emails"
+            referencedColumns: ["email"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -875,6 +942,7 @@ export type Database = {
     }
     Functions: {
       concluir_servico: { Args: { _quote_id: string }; Returns: number }
+      conta_so_leitura: { Args: never; Returns: boolean }
       get_user_org_ids: { Args: { _user_id: string }; Returns: string[] }
       has_role: {
         Args: {
@@ -883,9 +951,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      hoje_no_oficio: { Args: never; Returns: string }
       is_org_manager: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
+      }
+      meu_periodo_de_teste: {
+        Args: never
+        Returns: {
+          answered_at: string | null
+          ends_on: string
+          starts_on: string
+          subscribed: boolean
+          today: string
+        }[]
       }
       reabrir_servico: { Args: { _quote_id: string }; Returns: undefined }
       registrar_compra: {
@@ -898,6 +977,10 @@ export type Database = {
           _supplier: string | null
         }
         Returns: string
+      }
+      responder_periodo_de_teste: {
+        Args: { _decision: string; _opinion: string }
+        Returns: undefined
       }
       salvar_consumo_item: {
         Args: { _catalog_item_id: string; _linhas: Json }

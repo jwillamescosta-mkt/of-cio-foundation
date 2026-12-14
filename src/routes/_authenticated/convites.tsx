@@ -16,6 +16,14 @@ import {
   type Convite,
 } from "@/lib/convites.functions";
 import { emailValido } from "@/lib/convites";
+import {
+  comecarPeriodoDeTeste,
+  listarPeriodosDeTeste,
+  marcarComoCliente,
+  tirarDoPeriodoDeTeste,
+  type PeriodoDeTeste,
+} from "@/lib/periodo-de-teste.functions";
+import { DIAS_DE_TESTE, dataCurta, rotuloDecisao, situacaoDoTeste } from "@/lib/periodo-de-teste";
 import { usePodeVerConvites } from "@/lib/use-pode-ver-convites";
 
 export const Route = createFileRoute("/_authenticated/convites")({
@@ -26,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/convites")({
 });
 
 const chaveConvites = ["convites"] as const;
+const chaveTestes = ["periodos-de-teste"] as const;
 
 function data(iso: string) {
   return format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
@@ -66,6 +75,35 @@ function ListaDeConvites() {
   const [observacao, setObservacao] = useState("");
 
   const convites = useQuery({ queryKey: chaveConvites, queryFn: () => listar() });
+
+  const listarTestes = useServerFn(listarPeriodosDeTeste);
+  const comecar = useServerFn(comecarPeriodoDeTeste);
+  const virouCliente = useServerFn(marcarComoCliente);
+  const tirarTeste = useServerFn(tirarDoPeriodoDeTeste);
+  const testes = useQuery({ queryKey: chaveTestes, queryFn: () => listarTestes() });
+
+  const acaoTeste = useMutation({
+    mutationFn: ({ acao, alvo }: { acao: "comecar" | "cliente" | "tirar"; alvo: string }) => {
+      if (acao === "comecar") return comecar({ data: { email: alvo } });
+      if (acao === "cliente") return virouCliente({ data: { email: alvo } });
+      return tirarTeste({ data: { email: alvo } });
+    },
+    onSuccess: (_r, { acao, alvo }) => {
+      const texto = {
+        comecar: `Teste de ${DIAS_DE_TESTE} dias começou hoje`,
+        cliente: "Marcado como cliente: a conta segue liberada",
+        tirar: "Tirado do teste: a conta fica sem prazo",
+      }[acao];
+      toast.success(texto, { description: alvo });
+      qc.invalidateQueries({ queryKey: chaveTestes });
+    },
+    onError: (e: unknown) =>
+      toast.error("Não foi possível mudar o teste", {
+        description: e instanceof Error ? e.message : undefined,
+      }),
+  });
+  const mexendoEm = acaoTeste.isPending ? acaoTeste.variables.alvo : null;
+  const emTeste = new Set((testes.data?.testes ?? []).map((t) => t.email));
 
   const novo = useMutation({
     mutationFn: () => liberar({ data: { email, observacao } }),
@@ -160,14 +198,37 @@ function ListaDeConvites() {
         <p className="text-base text-destructive">Não foi possível carregar a lista.</p>
       ) : (
         <>
+          <SecaoTestes
+            hoje={testes.data?.hoje ?? null}
+            testes={testes.data?.testes ?? []}
+            carregando={testes.isLoading}
+            erro={testes.isError}
+            mexendoEm={mexendoEm}
+            onCliente={(alvo) => acaoTeste.mutate({ acao: "cliente", alvo })}
+            onTirar={(alvo) => acaoTeste.mutate({ acao: "tirar", alvo })}
+          />
           <Secao
             titulo="Ainda não criaram a conta"
             vazio="Nenhum e-mail esperando."
             itens={aguardando}
             onTirar={(alvo) => tirar.mutate(alvo)}
             tirando={tirar.isPending ? tirar.variables : null}
+            emTeste={emTeste}
+            onTeste={
+              testes.isSuccess ? (alvo) => acaoTeste.mutate({ acao: "comecar", alvo }) : undefined
+            }
+            mexendoEm={mexendoEm}
           />
-          <Secao titulo="Já criaram a conta" vazio="Ninguém ainda." itens={comConta} />
+          <Secao
+            titulo="Já criaram a conta"
+            vazio="Ninguém ainda."
+            itens={comConta}
+            emTeste={emTeste}
+            onTeste={
+              testes.isSuccess ? (alvo) => acaoTeste.mutate({ acao: "comecar", alvo }) : undefined
+            }
+            mexendoEm={mexendoEm}
+          />
         </>
       )}
     </div>
@@ -180,12 +241,18 @@ function Secao({
   itens,
   onTirar,
   tirando,
+  emTeste,
+  onTeste,
+  mexendoEm,
 }: {
   titulo: string;
   vazio: string;
   itens: Convite[];
   onTirar?: (email: string) => void;
   tirando?: string | null;
+  emTeste?: Set<string>;
+  onTeste?: (email: string) => void;
+  mexendoEm?: string | null;
 }) {
   return (
     <section className="space-y-3">
@@ -210,21 +277,149 @@ function Secao({
                   {c.observacao ? ` · ${c.observacao}` : ""}
                 </p>
               </div>
-              {onTirar && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 shrink-0 text-muted-foreground"
-                  disabled={tirando === c.email}
-                  onClick={() => onTirar(c.email)}
-                  aria-label={`Tirar ${c.email} da lista`}
-                >
-                  {tirando === c.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Tirar
-                </Button>
-              )}
+              <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                {onTeste && !emTeste?.has(c.email) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11"
+                    disabled={mexendoEm === c.email}
+                    onClick={() => onTeste(c.email)}
+                    aria-label={`Dar teste de ${DIAS_DE_TESTE} dias para ${c.email}`}
+                  >
+                    {mexendoEm === c.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Teste de {DIAS_DE_TESTE} dias
+                  </Button>
+                )}
+                {onTirar && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 shrink-0 text-muted-foreground"
+                    disabled={tirando === c.email}
+                    onClick={() => onTirar(c.email)}
+                    aria-label={`Tirar ${c.email} da lista`}
+                  >
+                    {tirando === c.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Tirar
+                  </Button>
+                )}
+              </div>
             </li>
           ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function SecaoTestes({
+  hoje,
+  testes,
+  carregando,
+  erro,
+  mexendoEm,
+  onCliente,
+  onTirar,
+}: {
+  hoje: string | null;
+  testes: PeriodoDeTeste[];
+  carregando: boolean;
+  erro: boolean;
+  mexendoEm: string | null;
+  onCliente: (email: string) => void;
+  onTirar: (email: string) => void;
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="space-y-1">
+        <h3 className="text-[17px] font-medium text-foreground">
+          Período de teste{" "}
+          <span className="tabular-nums text-muted-foreground">({testes.length})</span>
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Quem está em teste usa tudo por {DIAS_DE_TESTE} dias. Nos últimos 5 dias o app pergunta o
+          que a pessoa está achando. Sem assinar, a conta fica só leitura depois do fim.
+        </p>
+      </div>
+      {carregando ? (
+        <div className="flex justify-center py-4">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : erro ? (
+        <p className="text-base text-destructive">Não foi possível carregar os testes.</p>
+      ) : testes.length === 0 || !hoje ? (
+        <p className="text-base text-muted-foreground">Ninguém em teste.</p>
+      ) : (
+        <ul className="border-t border-border">
+          {testes.map((t) => {
+            const { fase, diasRestantes } = situacaoDoTeste({
+              fim: t.fim,
+              hoje,
+              assinou: t.clienteDesde !== null,
+            });
+            const situacao =
+              fase === "cliente"
+                ? "Virou cliente"
+                : fase === "encerrado"
+                  ? `Terminou em ${dataCurta(t.fim)}, conta só leitura`
+                  : diasRestantes === 0
+                    ? "Último dia hoje"
+                    : `Faltam ${diasRestantes} ${diasRestantes === 1 ? "dia" : "dias"}`;
+            return (
+              <li key={t.email} className="space-y-2 border-b border-border py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-base text-foreground">{t.email}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {dataCurta(t.inicio)} a {dataCurta(t.fim)} · {situacao}
+                  </p>
+                </div>
+                {t.resposta ? (
+                  <div className="space-y-1 bg-card p-3">
+                    <p className="text-sm text-foreground">
+                      {rotuloDecisao(t.resposta.decisao)}{" "}
+                      <span className="text-muted-foreground">
+                        · respondeu em {data(t.resposta.em)}
+                      </span>
+                    </p>
+                    {t.resposta.opiniao && (
+                      <p className="whitespace-pre-line text-sm text-muted-foreground">
+                        {t.resposta.opiniao}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  fase !== "cliente" && (
+                    <p className="text-sm text-muted-foreground">Ainda não respondeu o aviso.</p>
+                  )
+                )}
+                <div className="flex flex-wrap gap-1">
+                  {fase !== "cliente" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11"
+                      disabled={mexendoEm === t.email}
+                      onClick={() => onCliente(t.email)}
+                    >
+                      {mexendoEm === t.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Virou cliente
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 text-muted-foreground"
+                    disabled={mexendoEm === t.email}
+                    onClick={() => onTirar(t.email)}
+                    aria-label={`Tirar ${t.email} do período de teste`}
+                  >
+                    Tirar do teste
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
