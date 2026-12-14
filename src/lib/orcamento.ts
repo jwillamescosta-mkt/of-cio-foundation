@@ -94,12 +94,23 @@ export function centavosParaCampo(c: number | null | undefined) {
   return (c / 100).toFixed(2).replace(".", ",");
 }
 
-/** Texto de campo para centavos: "1.234,5" → 123450. Vazio ou inválido vira 0. */
+/**
+ * Texto de campo para centavos. Vazio ou inválido vira 0.
+ * "1.234,5" → 123450; "220,00" → 22000; "1.200" → 120000.
+ * Sem vírgula, um ponto seguido de 1 ou 2 dígitos no fim é decimal, como o
+ * teclado do iPhone em inglês digita: "220.50" → 22050 (e não 2.205.000).
+ */
 export function campoParaCentavos(v: string) {
-  const limpo = (v || "")
-    .replace(/[^\d,.-]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
+  let limpo = (v || "").replace(/[^\d,.]/g, "");
+  if (limpo.includes(",")) {
+    // Vírgula decimal: pontos são separador de milhar; vale a última vírgula
+    const i = limpo.lastIndexOf(",");
+    limpo = limpo.slice(0, i).replace(/[.,]/g, "") + "." + limpo.slice(i + 1).replace(/[.,]/g, "");
+  } else if (/^\d*\.\d{1,2}$/.test(limpo)) {
+    // Um ponto com 1 ou 2 casas no fim: ponto decimal
+  } else {
+    limpo = limpo.replace(/\./g, "");
+  }
   const n = Number(limpo);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 }

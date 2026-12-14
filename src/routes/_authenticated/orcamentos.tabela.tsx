@@ -315,7 +315,7 @@ function FichaNivel({
       aberta={inicial !== null}
       aoFechar={aoFechar}
       titulo={inicial?.id ? "Opção de serviço" : "Nova opção de serviço"}
-      descricao="Cada opção tem o próprio preço por peça. O cliente escolhe uma."
+      descricao="Aqui vai só o nome e o que inclui. O preço de cada opção fica em cada peça."
       rodape={
         <>
           <Button
@@ -341,6 +341,10 @@ function FichaNivel({
           placeholder="Higienização e impermeabilização"
         />
       </Campo>
+      <p className="bg-card p-3 text-sm text-muted-foreground">
+        Para colocar os valores, salve esta opção e toque em cada peça em Peças e preços. Lá aparece
+        um campo de preço para cada opção.
+      </p>
       <Campo
         rotulo="O que inclui"
         dica="Aparece no orçamento, embaixo do nome."
