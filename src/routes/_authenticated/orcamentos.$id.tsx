@@ -76,6 +76,7 @@ import {
   type EmpresaDocumento,
   type TipoDocumento,
 } from "@/lib/documentos";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import {
   baixarPdf,
   compartilharPdf,
@@ -1733,6 +1734,7 @@ function FolhaDocumento({
   const total = nivel ? totalNivel(o.items, nivel.id, o.discount_cents) : 0;
   const hoje = hojeISO();
 
+  const { ramo } = useAjustesEmpresa();
   const [sinal, setSinal] = useState("");
   const [forma, setForma] = useState<string>(formasPagamento[0]);
   const [dataServico, setDataServico] = useState("");
@@ -1756,11 +1758,14 @@ function FolhaDocumento({
       setDataServico(o.service_date ?? "");
       setGarantia("30");
       setClausulas(
-        clausulasModelo({
-          sinal_cents: 0,
-          garantia_dias: 30,
-          forma_pagamento: formasPagamento[0],
-        }).join("\n\n"),
+        clausulasModelo(
+          {
+            sinal_cents: 0,
+            garantia_dias: 30,
+            forma_pagamento: formasPagamento[0],
+          },
+          ramo.valor,
+        ).join("\n\n"),
       );
     } else if (tipo === "recibo") {
       setValor(centavosParaCampo(total));
@@ -1773,7 +1778,7 @@ function FolhaDocumento({
       setGarantia("90");
       setProdutos("");
       setRetorno(somarMeses(servico, 6));
-      setObservacoes("Evite usar as peças até secarem por completo.");
+      setObservacoes(ramo.observacaoCertificado);
     }
     // Só quando abre
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1784,13 +1789,16 @@ function FolhaDocumento({
   useEffect(() => {
     if (tipo !== "contrato" || clausulasEditadas) return;
     setClausulas(
-      clausulasModelo({
-        sinal_cents: campoParaCentavos(sinal),
-        garantia_dias: Number(garantia) || 0,
-        forma_pagamento: forma,
-      }).join("\n\n"),
+      clausulasModelo(
+        {
+          sinal_cents: campoParaCentavos(sinal),
+          garantia_dias: Number(garantia) || 0,
+          forma_pagamento: forma,
+        },
+        ramo.valor,
+      ).join("\n\n"),
     );
-  }, [tipo, sinal, garantia, forma, clausulasEditadas]);
+  }, [tipo, sinal, garantia, forma, clausulasEditadas, ramo.valor]);
   useEffect(() => {
     if (tipo) setClausulasEditadas(false);
   }, [tipo]);

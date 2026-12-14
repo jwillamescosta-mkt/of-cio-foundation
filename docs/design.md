@@ -8,37 +8,45 @@ Fonte da verdade no código: `src/styles.css`. Este documento explica as regras;
 
 ### Tema escuro (padrão)
 
-| Papel | Token | Cor | Uso |
-| --- | --- | --- | --- |
-| Fundo | `--background` | carvão `#1F1D1B` | Fundo de todas as telas |
-| Superfície | `--card`, `--secondary`, `--muted` | bloco `#2D2A27` | Blocos, campos, barra inferior |
-| Texto | `--foreground` | linho `#EAE4D9` | Texto principal (13,3:1 sobre carvão) |
-| Texto de apoio | `--muted-foreground` | pedra `#A69E92` | Legendas, dicas (6,3:1) |
-| Ação principal | `--primary` | linho, texto carvão | Botão principal |
-| Anel | `--ring` | aço `#9DB2C4` | Foco do teclado e item ativo da navegação. Nunca texto, fundo ou botão |
+| Papel          | Token                              | Cor                 | Uso                                                                    |
+| -------------- | ---------------------------------- | ------------------- | ---------------------------------------------------------------------- |
+| Fundo          | `--background`                     | carvão `#1F1D1B`    | Fundo de todas as telas                                                |
+| Superfície     | `--card`, `--secondary`, `--muted` | bloco `#2D2A27`     | Blocos, campos, barra inferior                                         |
+| Texto          | `--foreground`                     | linho `#EAE4D9`     | Texto principal (13,3:1 sobre carvão)                                  |
+| Texto de apoio | `--muted-foreground`               | pedra `#A69E92`     | Legendas, dicas (6,3:1)                                                |
+| Ação principal | `--primary`                        | linho, texto carvão | Botão principal                                                        |
+| Anel           | `--ring`                           | aço `#9DB2C4`       | Foco do teclado e item ativo da navegação. Nunca texto, fundo ou botão |
 
 ### Tema claro (sol forte)
 
 Ativado pelo botão de sol no cabeçalho; fica salvo no aparelho.
 
-| Papel | Cor |
-| --- | --- |
-| Fundo | linho `#EAE4D9` |
-| Superfície | `#F4F0E8` (um tom acima do fundo, para o texto de apoio passar de 5:1) |
-| Texto | carvão `#1F1D1B` |
-| Texto de apoio | pedra-escura `#6B645A` |
-| Ação principal | carvão, texto linho |
-| Anel | aço-escuro `#4A6680` |
+| Papel          | Cor                                                                    |
+| -------------- | ---------------------------------------------------------------------- |
+| Fundo          | linho `#EAE4D9`                                                        |
+| Superfície     | `#F4F0E8` (um tom acima do fundo, para o texto de apoio passar de 5:1) |
+| Texto          | carvão `#1F1D1B`                                                       |
+| Texto de apoio | pedra-escura `#6B645A`                                                 |
+| Ação principal | carvão, texto linho                                                    |
+| Anel           | aço-escuro `#4A6680`                                                   |
 
 ### Status (ajuste do app)
 
 A marca não usa vermelho nem cores chamativas. No app, status de dinheiro e agenda precisa ser visto de relance, então há três cores funcionais, terrosas e foscas. Só aparecem em texto, ícone ou marcador pequeno de status, sempre com a palavra ao lado. Nunca em botão, fundo de tela ou título.
 
-| Status | Token | Escuro | Claro | Contraste mínimo |
-| --- | --- | --- | --- | --- |
-| Pago, confirmado | `--success` | sálvia `#9FBF94` | `#365E32` | 5,9:1 |
-| Vence hoje, pendente | `--warning` | palha `#D9B97A` | `#6B4E18` | 6,1:1 |
-| Atrasado, erro | `--destructive` | barro `#E0907C` | `#8E3828` | 5,7:1 |
+| Status               | Token           | Escuro           | Claro     | Contraste mínimo |
+| -------------------- | --------------- | ---------------- | --------- | ---------------- |
+| Pago, confirmado     | `--success`     | sálvia `#9FBF94` | `#365E32` | 5,9:1            |
+| Vence hoje, pendente | `--warning`     | palha `#D9B97A`  | `#6B4E18` | 6,1:1            |
+| Atrasado, erro       | `--destructive` | barro `#E0907C`  | `#8E3828` | 5,7:1            |
+
+### Cor da empresa
+
+Cada empresa pode ter a própria cor principal nas telas, escolhida em Configurações > Cor do app: a cor do logo (padrão), uma cor escolhida ou o visual do Ofício. Sem logo com cor e sem cor escolhida, valem os tokens acima.
+
+- A cor troca só `--primary`, `--primary-foreground`, `--sidebar-primary` e `--sidebar-primary-foreground`. Fundo, superfícies, texto, anel e status continuam os do Ofício.
+- Contraste garantido em `src/lib/identidade.ts`: no tema escuro a cor é clareada até ter 4,5:1 contra o carvão, com texto carvão por cima; no tema claro é escurecida até ter 4,5:1 contra o linho, com texto linho por cima. Muda o mínimo para manter o tom.
+- Aplicada por `EstiloDaMarca` (`src/components/marca-empresa.tsx`) só nas telas de quem entrou. Página inicial e login ficam sempre com o visual do Ofício.
 
 ## Tipografia
 
@@ -46,13 +54,13 @@ A marca não usa vermelho nem cores chamativas. No app, status de dinheiro e age
 - Números (valores, horários, quantidades) com algarismos tabulares: classe `tabular-nums`. A classe `font-mono` foi mantida por compatibilidade e também usa Instrument Sans tabular; não use fonte monoespaçada.
 - Sem rótulos em caixa-alta espaçada. Rótulo é texto normal em `text-muted-foreground`.
 
-| Uso | Tamanho / peso |
-| --- | --- |
-| Título de tela | 24 px / 500 no celular, 28 px no desktop |
-| Seção | 17 px / 500 |
-| Corpo | 16 px / 400 (nunca menos de 16 px em campo de formulário, para o iPhone não dar zoom) |
-| Apoio | 14 px / 400 |
-| Valor em destaque | 28 a 32 px / 500, `tabular-nums` |
+| Uso               | Tamanho / peso                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| Título de tela    | 24 px / 500 no celular, 28 px no desktop                                              |
+| Seção             | 17 px / 500                                                                           |
+| Corpo             | 16 px / 400 (nunca menos de 16 px em campo de formulário, para o iPhone não dar zoom) |
+| Apoio             | 14 px / 400                                                                           |
+| Valor em destaque | 28 a 32 px / 500, `tabular-nums`                                                      |
 
 ## Formas
 
@@ -82,21 +90,21 @@ O movimento existe para explicar o que mudou, nunca para enfeitar. Tudo é feito
 - Com "reduzir movimento" ligado no aparelho, tudo aparece no estado final.
 - Sem JavaScript, nada fica escondido.
 
-| Efeito | Classe ou componente | Onde |
-| --- | --- | --- |
-| Entrada ao abrir a tela, em sequência | `.entrar` com `--i` | Todas as telas; cada troca de rota |
-| Título que sobe linha por linha | `.linha-titulo` | Abertura da página pública |
-| Revelação na rolagem | `data-revelar` + `useRevelar()` | Página pública |
-| Frase que acende palavra por palavra | `FraseRolagem` | Página pública |
-| Um dia contado na rolagem, seção presa na tela | `DiaRolagem` | Página pública |
-| Linha de progresso da leitura | `.progresso-rolagem` | Página pública |
-| Exemplo do comando por voz | `DemoComando` | Página pública e folha do microfone |
-| Bloco que responde ao ponteiro | `.bloco-vivo` | Blocos de recurso e de resumo |
-| Botão principal que inverte as cores | `.botao-vivo` | Ação principal |
-| Link que redesenha o traço | `.link-vivo` | Ação secundária |
-| Toque que afunda de leve | `.toque` e botões | Barra inferior e botões |
-| Anel que desliza até o item ativo | `.anel-nav` | Barra inferior |
-| Troca de tema em círculo, a partir do toque | `trocarTema()` | Botão de tema |
+| Efeito                                         | Classe ou componente            | Onde                                |
+| ---------------------------------------------- | ------------------------------- | ----------------------------------- |
+| Entrada ao abrir a tela, em sequência          | `.entrar` com `--i`             | Todas as telas; cada troca de rota  |
+| Título que sobe linha por linha                | `.linha-titulo`                 | Abertura da página pública          |
+| Revelação na rolagem                           | `data-revelar` + `useRevelar()` | Página pública                      |
+| Frase que acende palavra por palavra           | `FraseRolagem`                  | Página pública                      |
+| Um dia contado na rolagem, seção presa na tela | `DiaRolagem`                    | Página pública                      |
+| Linha de progresso da leitura                  | `.progresso-rolagem`            | Página pública                      |
+| Exemplo do comando por voz                     | `DemoComando`                   | Página pública e folha do microfone |
+| Bloco que responde ao ponteiro                 | `.bloco-vivo`                   | Blocos de recurso e de resumo       |
+| Botão principal que inverte as cores           | `.botao-vivo`                   | Ação principal                      |
+| Link que redesenha o traço                     | `.link-vivo`                    | Ação secundária                     |
+| Toque que afunda de leve                       | `.toque` e botões               | Barra inferior e botões             |
+| Anel que desliza até o item ativo              | `.anel-nav`                     | Barra inferior                      |
+| Troca de tema em círculo, a partir do toque    | `trocarTema()`                  | Botão de tema                       |
 
 O anel continua sendo a assinatura: ele pulsa quando o microfone ouve, anda pela linha do tempo e abre a troca de tema. Fora do foco do teclado, só um anel aparece por vez.
 

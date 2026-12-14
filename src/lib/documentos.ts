@@ -155,21 +155,35 @@ export function somarMeses(iso: string, meses: number) {
 }
 
 /** Cláusulas modelo do contrato. A empresa revisa e ajusta antes de usar com clientes. */
-export function clausulasModelo(c: {
-  sinal_cents: number;
-  garantia_dias: number;
-  forma_pagamento: string;
-}) {
+export function clausulasModelo(
+  c: {
+    sinal_cents: number;
+    garantia_dias: number;
+    forma_pagamento: string;
+  },
+  ramo: "estofados" | "marcenaria" = "estofados",
+) {
   const sinal =
     c.sinal_cents > 0
       ? "O CONTRATANTE paga o sinal informado acima para reservar a data, e o restante na conclusão do serviço."
       : "O CONTRATANTE paga o valor total na conclusão do serviço.";
+  const doRamo =
+    ramo === "marcenaria"
+      ? [
+          "Medidas: a CONTRATADA confere as medidas no local antes de produzir. Mudança no projeto depois da conferência pode alterar o valor e o prazo.",
+          "Preparação: o CONTRATANTE deixa o ambiente livre e informa antes onde passam fios e canos nas paredes que vão receber os móveis.",
+          "Materiais: madeirados e cores podem variar um pouco de tom entre lotes de chapa. A CONTRATADA mostra a amostra antes de produzir.",
+          "Instalação: a montagem acontece na data combinada. Atraso na entrega da obra ou do ambiente remarca a instalação sem custo para as partes.",
+        ]
+      : [
+          "Preparação: o CONTRATANTE deixa as peças acessíveis e informa antes manchas antigas, danos, rasgos ou tecidos sensíveis.",
+          "Resultado: manchas antigas ou causadas por produtos químicos podem não sair por completo. A CONTRATADA informa isso antes de começar, sempre que identificar o risco.",
+          "Secagem: as peças podem levar algumas horas para secar. O CONTRATANTE evita usar as peças até a secagem completa.",
+        ];
   return [
     "Objeto: a CONTRATADA presta ao CONTRATANTE os serviços descritos neste contrato, no endereço e na data combinados.",
     `Pagamento: ${sinal} Forma de pagamento combinada: ${c.forma_pagamento}.`,
-    "Preparação: o CONTRATANTE deixa as peças acessíveis e informa antes manchas antigas, danos, rasgos ou tecidos sensíveis.",
-    "Resultado: manchas antigas ou causadas por produtos químicos podem não sair por completo. A CONTRATADA informa isso antes de começar, sempre que identificar o risco.",
-    "Secagem: as peças podem levar algumas horas para secar. O CONTRATANTE evita usar as peças até a secagem completa.",
+    ...doRamo,
     "Remarcação: a data pode ser remarcada sem custo com pelo menos 24 horas de aviso. O sinal pago fica como crédito para a nova data.",
     `Garantia: ${c.garantia_dias} dias para o serviço executado, contados da conclusão, desde que as peças recebam uso e limpeza normais.`,
     "Foro: as partes elegem o foro da comarca da CONTRATADA para resolver qualquer questão deste contrato.",

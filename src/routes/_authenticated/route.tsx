@@ -4,6 +4,9 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
+import { EstiloDaMarca } from "@/components/marca-empresa";
+import { PerguntaOficio } from "@/components/escolher-oficio";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -17,8 +20,20 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthedShell() {
   const caminho = useRouterState({ select: (r) => r.location.pathname });
+  const ajustes = useAjustesEmpresa();
+  // Empresa que ainda não disse o ofício: pergunta antes de mostrar o app
+  if (ajustes.data?.perguntarSegmento) {
+    return (
+      <>
+        <EstiloDaMarca />
+        <PerguntaOficio />
+      </>
+    );
+  }
   return (
     <SidebarProvider>
+      {/* Cor da empresa nos tokens de estilo; sem cor, vale o visual do Ofício */}
+      <EstiloDaMarca />
       <AppSidebar />
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-background px-4">
