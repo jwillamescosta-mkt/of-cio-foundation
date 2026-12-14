@@ -554,7 +554,10 @@ export type Database = {
           discount_cents: number
           id: string
           items: NonNullable<Json>
+          labor_cents: number | null
           levels: NonNullable<Json>
+          margin_pct: number | null
+          materials: NonNullable<Json>
           notes: string | null
           number: number
           org_id: string
@@ -577,7 +580,10 @@ export type Database = {
           discount_cents?: number
           id?: string
           items?: NonNullable<Json>
+          labor_cents?: number | null
           levels?: NonNullable<Json>
+          margin_pct?: number | null
+          materials?: NonNullable<Json>
           notes?: string | null
           number: number
           org_id: string
@@ -599,7 +605,10 @@ export type Database = {
           discount_cents?: number
           id?: string
           items?: NonNullable<Json>
+          labor_cents?: number | null
           levels?: NonNullable<Json>
+          margin_pct?: number | null
+          materials?: NonNullable<Json>
           notes?: string | null
           number?: number
           org_id?: string

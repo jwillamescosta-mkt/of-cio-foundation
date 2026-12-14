@@ -77,6 +77,15 @@ import {
   type TipoDocumento,
 } from "@/lib/documentos";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
+import { CustoDoProjeto } from "@/components/custo-projeto";
+import {
+  campoParaMargem,
+  consumoDosMateriais,
+  custoMateriais,
+  margemParaCampo,
+  somarConsumos,
+  type MaterialProjeto,
+} from "@/lib/custo-projeto";
 import {
   baixarPdf,
   compartilharPdf,
@@ -174,6 +183,9 @@ type EstadoInicial = {
   dataServico: string;
   endereco: string;
   obs: string;
+  materiais: MaterialProjeto[];
+  maoDeObra: string;
+  margem: string;
 };
 
 function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
@@ -192,6 +204,9 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
       dataServico: "",
       endereco: "",
       obs: "",
+      materiais: [],
+      maoDeObra: "",
+      margem: "",
     };
   }
   const o = detalhe.orcamento;
@@ -207,6 +222,9 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
     dataServico: o.service_date ?? "",
     endereco: o.service_address ?? "",
     obs: o.notes ?? "",
+    materiais: o.materials,
+    maoDeObra: centavosParaCampo(o.labor_cents),
+    margem: margemParaCampo(o.margin_pct),
   };
 }
 
@@ -238,6 +256,13 @@ function Editor({
   const [dataServico, setDataServico] = useState(inicial.dataServico);
   const [endereco, setEndereco] = useState(inicial.endereco);
   const [obs, setObs] = useState(inicial.obs);
+  const [materiais, setMateriais] = useState<MaterialProjeto[]>(inicial.materiais);
+  const [maoDeObra, setMaoDeObra] = useState(inicial.maoDeObra);
+  const [margem, setMargem] = useState(inicial.margem);
+  const { ramo } = useAjustesEmpresa();
+  // Marcenaria abre com a conta do projeto; nos outros ofícios ela aparece só se já tiver conta
+  const mostrarCusto =
+    ramo.custoDoProjeto || inicial.materiais.length > 0 || !!inicial.maoDeObra || !!inicial.margem;
   const [sujo, setSujo] = useState(!detalhe);
   const [abertoPreco, setAbertoPreco] = useState<string | null>(null);
   const [folhaPecas, setFolhaPecas] = useState(false);
@@ -368,6 +393,9 @@ function Editor({
     for (const i of semMedida) e.push(`Informe as medidas de ${i.name || "uma peça"}.`);
     if (itens.some((i) => medidasCompletas(i.unit, i.medidas) && !(i.qty > 0)))
       e.push("Toda peça precisa de quantidade maior que zero.");
+    if (materiais.some((m) => !m.name.trim())) e.push("Todo material precisa de nome.");
+    for (const m of materiais.filter((x) => x.name.trim() && !(x.qty > 0)))
+      e.push(`Informe a quantidade de ${m.name.trim()}.`);
     return e;
   }
 
@@ -385,6 +413,9 @@ function Editor({
           valid_until: validade || null,
           service_date: dataServico || null,
           service_address: endereco,
+          materials: materiais.map((m) => ({ ...m, name: m.name.trim() })),
+          labor_cents: maoDeObra.trim() ? campoParaCentavos(maoDeObra) : null,
+          margin_pct: campoParaMargem(margem),
         },
       }),
     onSuccess: (r) => {
@@ -758,6 +789,24 @@ function Editor({
         </section>
       )}
 
+      {/* Custo do projeto: só para quem orça, não sai no PDF */}
+      {mostrarCusto && niveisOfertados.length > 0 && (
+        <CustoDoProjeto
+          materiais={materiais}
+          aoMudarMateriais={mexeu(setMateriais)}
+          maoDeObra={maoDeObra}
+          aoMudarMaoDeObra={mexeu(setMaoDeObra)}
+          margem={margem}
+          aoMudarMargem={mexeu(setMargem)}
+          niveis={niveisOfertados}
+          precoDoNivel={(id) => totalNivel(itens, id, descontoCentavos)}
+          produtoDaTabela={custoProduto}
+          rotuloInsumo={ramo.rotuloInsumo}
+          insumos={qEstoque.data?.insumos}
+          bloqueado={bloqueado}
+        />
+      )}
+
       {/* Detalhes */}
       <section className="space-y-5">
         <h3 className="text-[17px] font-medium text-foreground">Detalhes</h3>
@@ -902,6 +951,10 @@ function Editor({
         <ServicoFeito
           orcamento={detalhe.orcamento}
           itens={itens}
+          materiais={materiais}
+          maoDeObra={campoParaCentavos(maoDeObra)}
+          rotuloInsumo={ramo.rotuloInsumo}
+          rotuloInsumoPlural={ramo.rotuloInsumoPlural}
           total={escolhido ? totalNivel(itens, escolhido, descontoCentavos) : 0}
           estoque={qEstoque.data}
         />
@@ -999,11 +1052,19 @@ function Editor({
 function ServicoFeito({
   orcamento,
   itens,
+  materiais,
+  maoDeObra,
+  rotuloInsumo,
+  rotuloInsumoPlural: plural,
   total,
   estoque,
 }: {
   orcamento: Detalhe["orcamento"];
   itens: ItemOrcamento[];
+  materiais: MaterialProjeto[];
+  maoDeObra: number;
+  rotuloInsumo: string;
+  rotuloInsumoPlural: string;
   total: number;
   estoque: Awaited<ReturnType<typeof listarInsumos>> | undefined;
 }) {
@@ -1033,7 +1094,7 @@ function ServicoFeito({
       toast.success("Serviço marcado como feito", {
         description:
           r.custo_cents > 0
-            ? `${reais(r.custo_cents)} de produto saiu do estoque.`
+            ? `${reais(r.custo_cents)} em ${plural} saiu do estoque.`
             : "Nenhum insumo ligado a estas peças.",
       });
       atualizar();
@@ -1046,7 +1107,7 @@ function ServicoFeito({
   const mReabrir = useMutation({
     mutationFn: () => reabrir({ data: { id: orcamento.id } }),
     onSuccess: () => {
-      toast.success("Serviço reaberto", { description: "Os produtos voltaram ao estoque." });
+      toast.success("Serviço reaberto", { description: `Os ${plural} voltaram ao estoque.` });
       setConfirmarDesfazer(false);
       atualizar();
     },
@@ -1060,7 +1121,11 @@ function ServicoFeito({
   const previsto = useMemo(() => {
     if (!estoque || !nivel) return [];
     const porId = new Map(estoque.insumos.map((i) => [i.id, i]));
-    return [...consumoDoOrcamento(itens, estoque.consumos, nivel)].map(([id, qtd]) => {
+    const consumo = somarConsumos(
+      consumoDoOrcamento(itens, estoque.consumos, nivel),
+      consumoDosMateriais(materiais, nivel),
+    );
+    return [...consumo].map(([id, qtd]) => {
       const i = porId.get(id);
       return {
         id,
@@ -1070,10 +1135,21 @@ function ServicoFeito({
         depois: (i?.stock_qty ?? 0) - qtd,
       };
     });
-  }, [estoque, itens, nivel]);
+  }, [estoque, itens, materiais, nivel]);
+  // Previsto: insumos das peças pelo custo médio de hoje, mais o material do projeto pelo custo
+  // anotado (o avulso também). Feito: o que saiu do estoque mais o material avulso.
+  const avulso = custoMateriais(
+    materiais.filter((m) => !m.supply_id),
+    nivel,
+  );
   const custoPrevisto =
-    estoque && nivel ? custoDoOrcamento(itens, estoque.consumos, estoque.insumos, nivel) : 0;
-  const custo = feito ? (orcamento.supply_cost_cents ?? 0) : custoPrevisto;
+    (estoque && nivel ? custoDoOrcamento(itens, estoque.consumos, estoque.insumos, nivel) : 0) +
+    custoMateriais(
+      materiais.filter((m) => m.supply_id),
+      nivel,
+    ) +
+    avulso;
+  const custo = (feito ? (orcamento.supply_cost_cents ?? 0) + avulso : custoPrevisto) + maoDeObra;
   const faltam = previsto.filter((p) => p.depois < 0);
 
   return (
@@ -1082,8 +1158,8 @@ function ServicoFeito({
         <h3 className="text-[17px] font-medium text-foreground">Serviço</h3>
         <p className="text-sm text-muted-foreground">
           {feito
-            ? `Feito em ${new Date(orcamento.done_at!).toLocaleDateString("pt-BR")}. Os produtos já saíram do estoque.`
-            : "Quando terminar o serviço, marque como feito. Os produtos usados saem do estoque."}
+            ? `Feito em ${new Date(orcamento.done_at!).toLocaleDateString("pt-BR")}. Os ${plural} já saíram do estoque.`
+            : `Quando terminar o serviço, marque como feito. Os ${plural} usados saem do estoque.`}
         </p>
       </div>
 
@@ -1095,7 +1171,13 @@ function ServicoFeito({
           </div>
           <div className="bg-card px-4 py-3">
             <p className="text-sm text-muted-foreground">
-              {feito ? "Produto" : "Produto previsto"}
+              {maoDeObra > 0
+                ? feito
+                  ? "Custo"
+                  : "Custo previsto"
+                : feito
+                  ? rotuloInsumo
+                  : `${rotuloInsumo} previsto`}
             </p>
             <p className="text-lg font-medium tabular-nums text-foreground">{reais(custo)}</p>
           </div>
@@ -1171,7 +1253,7 @@ function ServicoFeito({
       ) : confirmarDesfazer ? (
         <div className="space-y-3 bg-card p-4">
           <p className="text-base text-foreground">
-            Desfazer? Os produtos voltam ao estoque e o serviço fica como não feito.
+            Desfazer? Os {plural} voltam ao estoque e o serviço fica como não feito.
           </p>
           <div className="flex items-center gap-5">
             <Button

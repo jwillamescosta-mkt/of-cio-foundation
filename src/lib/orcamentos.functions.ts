@@ -10,6 +10,15 @@ import {
   type StatusOrcamento,
 } from "@/lib/orcamento";
 import { LIMITE_MEDIDA_MM, LIMITE_REPETICOES } from "@/lib/medidas";
+import {
+  LIMITE_MARGEM,
+  LIMITE_MATERIAIS,
+  LIMITE_PERDA,
+  margemValida,
+  materialValido,
+  type MaterialProjeto,
+} from "@/lib/custo-projeto";
+import { unidades } from "@/lib/estoque";
 import { modeloTabela } from "@/lib/modelos-tabela";
 
 const texto = (max: number) =>
@@ -34,6 +43,17 @@ const medidasSchema = z
   })
   .nullable()
   .optional();
+
+const materialSchema = z.object({
+  id: z.string().min(1).max(64),
+  supply_id: z.string().uuid().nullable(),
+  name: z.string().trim().min(1, "Todo material precisa de nome").max(120),
+  unit: z.enum(unidades.map((u) => u.valor) as [string, ...string[]]),
+  qty: z.number().min(0).max(100_000),
+  waste_pct: z.number().min(0).max(LIMITE_PERDA),
+  unit_cost_cents: z.number().min(0).max(100_000_000),
+  level_id: z.string().max(64).nullable(),
+});
 
 const data = z
   .string()
@@ -245,6 +265,9 @@ export const excluirItemTabela = createServerFn({ method: "POST" })
 const colunasOrcamento =
   "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, notes, valid_until, service_date, service_address, sent_at, approved_at, done_at, supply_cost_cents, created_at, updated_at";
 
+/** Só no orçamento aberto: o custo do projeto não vai para a lista. */
+const colunasDetalhe = `${colunasOrcamento}, materials, labor_cents, margin_pct` as const;
+
 type LinhaOrcamento = {
   id: string;
   number: number;
@@ -266,11 +289,27 @@ type LinhaOrcamento = {
   updated_at: string;
 };
 
+type LinhaDetalhe = LinhaOrcamento & {
+  materials: Json;
+  labor_cents: number | null;
+  margin_pct: number | string | null;
+};
+
 const tipar = (o: LinhaOrcamento) => ({
   ...o,
   status: o.status as StatusOrcamento,
   levels: (o.levels ?? []) as NivelOrcamento[],
   items: (o.items ?? []) as ItemOrcamento[],
+});
+
+const tiparDetalhe = (o: LinhaDetalhe) => ({
+  ...tipar(o),
+  materials: (Array.isArray(o.materials) ? o.materials : []).map((m) =>
+    materialValido(m as MaterialProjeto),
+  ),
+  labor_cents: o.labor_cents,
+  // O Postgres devolve numeric como texto
+  margin_pct: margemValida(o.margin_pct),
 });
 
 export type Orcamento = ReturnType<typeof tipar>;
@@ -303,7 +342,7 @@ export const obterOrcamento = createServerFn({ method: "GET" })
     const { orgId } = await empresaDoUsuario(supabase, userId);
     const { data: linha, error } = await supabase
       .from("quotes")
-      .select(colunasOrcamento)
+      .select(colunasDetalhe)
       .eq("id", data.id)
       .eq("org_id", orgId)
       .maybeSingle();
@@ -331,7 +370,11 @@ export const obterOrcamento = createServerFn({ method: "GET" })
     if (cliente.error) throw new Error(cliente.error.message);
     if (documentos.error) throw new Error(documentos.error.message);
 
-    return { orcamento: tipar(linha), cliente: cliente.data, documentos: documentos.data ?? [] };
+    return {
+      orcamento: tiparDetalhe(linha as LinhaDetalhe),
+      cliente: cliente.data,
+      documentos: documentos.data ?? [],
+    };
   });
 
 const itemSchema = z.object({
@@ -366,6 +409,9 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
         valid_until: data,
         service_date: data,
         service_address: texto(300),
+        materials: z.array(materialSchema).max(LIMITE_MATERIAIS).default([]),
+        labor_cents: centavos.nullable().default(null),
+        margin_pct: z.number().min(0).max(LIMITE_MARGEM).nullable().default(null),
       })
       .parse(input),
   )
@@ -377,8 +423,29 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
       campos.chosen_level_id && campos.levels.some((n) => n.id === campos.chosen_level_id)
         ? campos.chosen_level_id
         : null;
+    // Material de uma opção que saiu do orçamento passa a valer em todas
+    const materiais = campos.materials.map((m) =>
+      materialValido({
+        ...m,
+        level_id: m.level_id && campos.levels.some((n) => n.id === m.level_id) ? m.level_id : null,
+      } as MaterialProjeto),
+    );
+    const insumos = [...new Set(materiais.map((m) => m.supply_id).filter(Boolean))] as string[];
+    if (insumos.length) {
+      const { data: achados, error: eI } = await supabase
+        .from("supplies")
+        .select("id")
+        .eq("org_id", orgId)
+        .in("id", insumos);
+      if (eI) throw new Error(eI.message);
+      if ((achados ?? []).length !== insumos.length) {
+        throw new Error("Um material do estoque não foi encontrado. Tire e coloque de novo.");
+      }
+    }
     const registro = {
       ...campos,
+      materials: materiais as unknown as NonNullable<Json>,
+      margin_pct: margemValida(campos.margin_pct),
       chosen_level_id: escolhido,
       levels: campos.levels as unknown as NonNullable<Json>,
       // Quantidade por metro ou m² sempre vem das medidas, não do que o navegador mandou

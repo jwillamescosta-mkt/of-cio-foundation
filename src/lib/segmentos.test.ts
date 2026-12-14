@@ -73,3 +73,10 @@ test('opções da pergunta "Qual é o seu ofício?" são profissões', () => {
     ["Higienização de estofados", "Marceneiro"],
   );
 });
+
+test("só marcenaria abre o orçamento com a conta do projeto; estofados fica como estava", () => {
+  assert.equal(segmentos.marcenaria.custoDoProjeto, true);
+  assert.equal(segmentos.estofados.custoDoProjeto, false);
+  assert.equal(segmentos.estofados.rotuloInsumo, "Produto");
+  assert.equal(segmentos.marcenaria.rotuloInsumo, "Material");
+});
