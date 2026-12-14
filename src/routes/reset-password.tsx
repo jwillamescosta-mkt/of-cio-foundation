@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { mensagemErroAuth } from "@/lib/erros-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,7 +62,9 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast.error("Não foi possível redefinir a senha", { description: error.message });
+      toast.error("Não foi possível redefinir a senha", {
+        description: mensagemErroAuth(error, "senha"),
+      });
       return;
     }
     toast.success("Senha atualizada");
@@ -71,9 +74,7 @@ function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Redefinir senha
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Redefinir senha</h1>
 
         {ready === null ? (
           <div className="mt-6 flex items-center text-sm text-muted-foreground">

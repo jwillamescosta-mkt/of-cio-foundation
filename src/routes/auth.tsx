@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { enderecoDaPagina } from "@/lib/site";
+import { mensagemErroAuth } from "@/lib/erros-auth";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -51,7 +52,7 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      toast.error("Não foi possível entrar", { description: error.message });
+      toast.error("Não foi possível entrar", { description: mensagemErroAuth(error, "entrar") });
       return;
     }
     navigate({ to: "/dashboard" });
@@ -70,7 +71,9 @@ function AuthPage() {
     });
     setLoading(false);
     if (error) {
-      toast.error("Não foi possível criar a conta", { description: error.message });
+      toast.error("Não foi possível criar a conta", {
+        description: mensagemErroAuth(error, "criar"),
+      });
       return;
     }
     // Com confirmação de e-mail ativa, signUp não cria sessão.
@@ -94,7 +97,9 @@ function AuthPage() {
     });
     setLoading(false);
     if (error) {
-      toast.error("Erro ao enviar", { description: error.message });
+      toast.error("Não foi possível enviar o e-mail", {
+        description: mensagemErroAuth(error, "recuperar"),
+      });
       return;
     }
     toast.success("E-mail enviado", {
@@ -224,7 +229,9 @@ function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">Mínimo de 6 caracteres.</p>
+                <p className="text-xs text-muted-foreground">
+                  Mínimo de 6 caracteres. Evite senhas comuns, como 123456 ou o seu nome.
+                </p>
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
