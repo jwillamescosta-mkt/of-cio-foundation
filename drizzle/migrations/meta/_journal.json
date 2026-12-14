@@ -50,6 +50,13 @@
       "when": 1797304000000,
       "tag": "0006_cadastro_por_convite",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797308000000,
+      "tag": "0007_periodo_de_teste",
+      "breakpoints": true
     }
   ]
 }
