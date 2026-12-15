@@ -4,10 +4,12 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { empresaDoUsuario } from "@/lib/empresa";
 import { situacaoSegmento } from "@/lib/segmentos";
 import { fonteMarca, normalizarHex } from "@/lib/identidade";
+import { LIMITES_MENSAGEM, normalizarMensagemFinal } from "@/lib/mensagem-final";
 
 export const lerAjustesEmpresa = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -29,6 +31,7 @@ export const lerAjustesEmpresa = createServerFn({ method: "GET" })
       perguntarSegmento: perguntar && empresa.podeEditar,
       fonteMarca: fonteMarca(linha.brand_source),
       corMarca: normalizarHex(linha.brand_color),
+      mensagemFinal: normalizarMensagemFinal(linha.closing_message),
       podeEditar: empresa.podeEditar,
     };
   });
@@ -36,7 +39,12 @@ export const lerAjustesEmpresa = createServerFn({ method: "GET" })
 async function atualizarEmpresa(
   supabase: Parameters<typeof empresaDoUsuario>[0],
   userId: string,
-  campos: { segment?: string; brand_source?: string; brand_color?: string | null },
+  campos: {
+    segment?: string;
+    brand_source?: string;
+    brand_color?: string | null;
+    closing_message?: Json;
+  },
 ) {
   const empresa = await empresaDoUsuario(supabase, userId);
   if (!empresa.podeEditar) {
@@ -82,5 +90,26 @@ export const salvarIdentidade = createServerFn({ method: "POST" })
       brand_source: data.fonte,
       // Guarda a cor mesmo quando a fonte é o logo, para voltar a ela depois
       ...(data.cor ? { brand_color: data.cor } : {}),
+    }),
+  );
+
+/** Mensagem final dos orçamentos. Tudo vazio apaga a mensagem. */
+export const salvarMensagemFinal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        titulo: z.string().trim().max(LIMITES_MENSAGEM.titulo),
+        beneficios: z
+          .array(z.string().trim().max(LIMITES_MENSAGEM.beneficio))
+          .max(LIMITES_MENSAGEM.beneficios, `No máximo ${LIMITES_MENSAGEM.beneficios} benefícios.`),
+        perda: z.string().trim().max(LIMITES_MENSAGEM.perda),
+        chamada: z.string().trim().max(LIMITES_MENSAGEM.chamada),
+      })
+      .parse(input),
+  )
+  .handler(({ data, context }) =>
+    atualizarEmpresa(context.supabase, context.userId, {
+      closing_message: normalizarMensagemFinal(data),
     }),
   );

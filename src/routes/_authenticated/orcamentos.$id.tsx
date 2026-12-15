@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Campo, CampoDinheiro, classeSelect, Folha, LinkAcao } from "@/components/campo";
 import { listarClientes, salvarCliente } from "@/lib/clientes.functions";
 import {
@@ -183,6 +185,7 @@ type EstadoInicial = {
   dataServico: string;
   endereco: string;
   obs: string;
+  incluirMensagem: boolean;
   materiais: MaterialProjeto[];
   maoDeObra: string;
   margem: string;
@@ -204,6 +207,7 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
       dataServico: "",
       endereco: "",
       obs: "",
+      incluirMensagem: true,
       materiais: [],
       maoDeObra: "",
       margem: "",
@@ -222,6 +226,7 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
     dataServico: o.service_date ?? "",
     endereco: o.service_address ?? "",
     obs: o.notes ?? "",
+    incluirMensagem: o.include_closing ?? true,
     materiais: o.materials,
     maoDeObra: centavosParaCampo(o.labor_cents),
     margem: margemParaCampo(o.margin_pct),
@@ -256,10 +261,13 @@ function Editor({
   const [dataServico, setDataServico] = useState(inicial.dataServico);
   const [endereco, setEndereco] = useState(inicial.endereco);
   const [obs, setObs] = useState(inicial.obs);
+  const [incluirMensagem, setIncluirMensagem] = useState(inicial.incluirMensagem);
   const [materiais, setMateriais] = useState<MaterialProjeto[]>(inicial.materiais);
   const [maoDeObra, setMaoDeObra] = useState(inicial.maoDeObra);
   const [margem, setMargem] = useState(inicial.margem);
-  const { ramo } = useAjustesEmpresa();
+  const { ramo, data: ajustes } = useAjustesEmpresa();
+  // Texto da empresa; sem ele, o padrão do ofício
+  const mensagemFinal = ajustes?.mensagemFinal ?? ramo.mensagemFinal;
   // Marcenaria abre com a conta do projeto; nos outros ofícios ela aparece só se já tiver conta
   const mostrarCusto =
     ramo.custoDoProjeto || inicial.materiais.length > 0 || !!inicial.maoDeObra || !!inicial.margem;
@@ -413,6 +421,7 @@ function Editor({
           valid_until: validade || null,
           service_date: dataServico || null,
           service_address: endereco,
+          include_closing: incluirMensagem,
           materials: materiais.map((m) => ({ ...m, name: m.name.trim() })),
           labor_cents: maoDeObra.trim() ? campoParaCentavos(maoDeObra) : null,
           margin_pct: campoParaMargem(margem),
@@ -474,6 +483,7 @@ function Editor({
         service_date: dataServico || null,
         service_address: endereco || null,
         notes: obs || null,
+        mensagem_final: incluirMensagem ? mensagemFinal : null,
       },
       marca,
     );
@@ -861,6 +871,23 @@ function Editor({
             onChange={(e) => mexeu(setObs)(e.target.value)}
           />
         </Campo>
+        <div className="flex items-start justify-between gap-4 bg-card p-4">
+          <div>
+            <Label htmlFor="orc-mensagem" className="text-base font-normal text-foreground">
+              Incluir mensagem final
+            </Label>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Benefícios do serviço e a chamada para fechar, no fim do PDF. O texto fica em
+              Configurações.
+            </p>
+          </div>
+          <Switch
+            id="orc-mensagem"
+            checked={incluirMensagem}
+            disabled={bloqueado}
+            onCheckedChange={mexeu(setIncluirMensagem)}
+          />
+        </div>
       </section>
 
       {erros.length > 0 && (

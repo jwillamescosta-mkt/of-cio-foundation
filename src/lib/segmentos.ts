@@ -10,6 +10,7 @@
 import type { Unidade } from "./estoque.ts";
 import { insumosEstofados } from "./estoque.ts";
 import type { NomeModeloTabela } from "./modelos-tabela.ts";
+import type { MensagemFinal } from "./mensagem-final.ts";
 
 export type Segmento = "estofados" | "marcenaria";
 
@@ -48,6 +49,11 @@ export type ConfigSegmento = {
   exemploDescricaoOpcao: string;
   /** Exemplo do nome de um insumo novo, no campo vazio. */
   exemploInsumo: string;
+  /**
+   * Mensagem final do orçamento quando a empresa não escreveu a sua: benefícios
+   * do serviço, o que o cliente perde se adiar e a chamada com a validade.
+   */
+  mensagemFinal: MensagemFinal;
   /** Como o certificado chama a volta sugerida ("Próxima higienização sugerida"). */
   rotuloRetorno: string;
   /** Meses até a volta sugerida no certificado. */
@@ -96,6 +102,18 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     exemploDescricaoOpcao:
       "Ex.: Limpeza profunda com extratora, tira sujeira, manchas comuns, ácaros e odores.",
     exemploInsumo: "Impermeabilizante",
+    mensagemFinal: {
+      titulo: "O que você ganha",
+      beneficios: [
+        "Seu estofado limpo e com aparência renovada, sem precisar trocar o móvel.",
+        "Menos ácaros, fungos e mau cheiro onde sua família senta todo dia.",
+        "Tudo feito na sua casa, sem você levar nada.",
+      ],
+      perda:
+        "Cada semana sem limpeza, a sujeira entra mais fundo no tecido e fica mais difícil de tirar.",
+      chamada:
+        "Garanta este valor até {validade}. Responda SIM no WhatsApp e já agendamos seu horário.",
+    },
     rotuloRetorno: "Próxima higienização sugerida",
     mesesRetorno: 6,
     exemploProdutos: "Ex.: extratora, xampu neutro, impermeabilizante.",
@@ -117,6 +135,18 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     exemploNomeOpcao: "MDF cor ou madeirado",
     exemploDescricaoOpcao: "Ex.: Caixa e portas em MDF branco, ferragens comuns.",
     exemploInsumo: "Chapa de MDF 15 mm",
+    mensagemFinal: {
+      titulo: "O que você ganha",
+      beneficios: [
+        "Móveis feitos na medida do seu espaço, aproveitando cada canto.",
+        "Projeto e acabamento combinados com você antes de começar.",
+        "Entrega e montagem na sua casa, com o ambiente pronto para usar.",
+      ],
+      perda:
+        "Quanto mais tarde a produção entra na fila, mais tarde o seu ambiente fica pronto, e o preço do material pode mudar.",
+      chamada:
+        "Garanta este valor até {validade}. Responda SIM no WhatsApp e já reservamos a sua produção.",
+    },
     rotuloRetorno: "Próxima revisão sugerida",
     mesesRetorno: 12,
     exemploProdutos: "Ex.: MDF 15 mm, fita de borda, dobradiças com amortecedor.",
