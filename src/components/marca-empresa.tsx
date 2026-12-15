@@ -21,7 +21,7 @@ function useCorDoLogo(ativo: boolean): string | null {
   const logo = (perfil.data?.logo_url as string | null | undefined) ?? null;
   const marca = useQuery({
     queryKey: ["cor-do-logo", logo],
-    queryFn: () => carregarMarca({ logo_url: logo, signature_url: null }),
+    queryFn: () => carregarMarca({ logo_url: logo, signature_url: null, fonte: "logo", cor: null }),
     enabled: ativo && !!logo,
     staleTime: Infinity,
   });

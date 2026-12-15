@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { nomeDaEmpresa, nomeFantasia } from "@/lib/nome-empresa";
 import { empresaDoUsuario } from "@/lib/empresa";
 
 const profileInputSchema = z.object({
@@ -28,6 +29,9 @@ const profileInputSchema = z.object({
   address_district: z.string().trim().max(120).optional().nullable(),
   address_city: z.string().trim().max(120).optional().nullable(),
   address_state: z.string().trim().max(2).optional().nullable(),
+
+  /** Nome fantasia: o nome que aparece no topo dos orçamentos e documentos. */
+  trade_name: z.string().trim().max(120).optional().nullable(),
 
   logo_url: z.string().trim().max(500).optional().nullable(),
   signature_url: z.string().trim().max(500).optional().nullable(),
@@ -97,6 +101,8 @@ export const getMyProfile = createServerFn({ method: "GET" })
       display_name: perfil?.display_name ?? null,
       avatar_url: perfil?.avatar_url ?? null,
       ...dadosEmpresa,
+      // Nome fantasia. Empresas antigas guardam aqui a razão social: nesse caso fica vazio.
+      trade_name: nomeFantasia(org as Record<string, unknown> | null),
       org_id: empresa.orgId,
       can_edit_org: empresa.podeEditar,
     } as {
@@ -104,6 +110,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       email: string | null;
       display_name: string | null;
       avatar_url: string | null;
+      trade_name: string | null;
       org_id: string;
       can_edit_org: boolean;
     } & { [K in (typeof camposEmpresa)[number]]: NonNullable<ProfileInput[K]> | null };
@@ -129,7 +136,7 @@ export const updateMyProfile = createServerFn({ method: "POST" })
     // Quem não é dono nem admin só altera o próprio nome (a tela avisa)
     if (!empresa.podeEditar) return { ok: true };
     const dadosEmpresa = Object.fromEntries(camposEmpresa.map((c) => [c, data[c] ?? null]));
-    const nome = (data.legal_name ?? "").trim() || data.display_name;
+    const nome = nomeDaEmpresa(data);
     const { data: atualizada, error: erroOrg } = await supabase
       .from("organizations")
       .update({ ...dadosEmpresa, name: nome })

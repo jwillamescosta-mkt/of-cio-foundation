@@ -47,6 +47,7 @@ type ProfileRow = {
   email: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  trade_name: string | null;
   legal_name: string | null;
   document_type: "cpf" | "cnpj" | null;
   document_number: string | null;
@@ -72,6 +73,7 @@ type FormState = Omit<ProfileRow, "id" | "email">;
 const empty: FormState = {
   display_name: "",
   avatar_url: null,
+  trade_name: "",
   legal_name: "",
   document_type: "cpf",
   document_number: "",
@@ -112,6 +114,7 @@ function SettingsPage() {
     setForm({
       display_name: data.display_name ?? "",
       avatar_url: data.avatar_url,
+      trade_name: data.trade_name ?? "",
       legal_name: data.legal_name ?? "",
       document_type: (data.document_type as "cpf" | "cnpj" | null) ?? "cpf",
       document_number: data.document_number ?? "",
@@ -234,6 +237,17 @@ function SettingsPage() {
             placeholder="Como aparecerá no app"
             required
           />
+        </Field>
+        <Field label="Nome da empresa (nome fantasia)">
+          <Input
+            value={form.trade_name ?? ""}
+            onChange={(e) => set("trade_name", e.target.value)}
+            placeholder="Ex: PROLAV Higienização"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Aparece em destaque no topo dos orçamentos e documentos. A razão social fica na linha de
+            baixo, junto do CNPJ.
+          </p>
         </Field>
         <Field label="Logo">
           <FileUploader
