@@ -27,16 +27,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { excluirCliente, listarClientes, salvarCliente } from "@/lib/clientes.functions";
+import { useEhDono } from "@/lib/use-eh-dono";
 import { buscarCep, linkMapa, linkWhatsApp } from "@/lib/cep";
 import { maskCEP, maskPhone, onlyDigits } from "@/lib/format";
 import { origensCliente, type OrigemCliente } from "@/lib/orcamento";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
   head: () => ({
-    meta: [
-      { title: "Clientes — Ofício" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Clientes — Ofício" }, { name: "robots", content: "noindex" }],
   }),
   component: ClientesPage,
 });
@@ -108,7 +106,12 @@ function ClientesPage() {
   const buscaAtrasada = useAtrasado(busca.trim(), 250);
   const [aberto, setAberto] = useState<Formulario | null>(null);
 
-  const { data: clientes, isLoading, isError, error } = useQuery({
+  const {
+    data: clientes,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["clientes", buscaAtrasada],
     queryFn: () => listar({ data: { busca: buscaAtrasada || undefined } }),
     placeholderData: (anterior) => anterior,
@@ -233,17 +236,12 @@ function ClientesPage() {
   );
 }
 
-function FichaCliente({
-  inicial,
-  aoFechar,
-}: {
-  inicial: Formulario | null;
-  aoFechar: () => void;
-}) {
+function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFechar: () => void }) {
   const celular = useIsMobile();
   const qc = useQueryClient();
   const salvar = useServerFn(salvarCliente);
   const excluir = useServerFn(excluirCliente);
+  const ehDono = useEhDono();
   const [form, setForm] = useState<Formulario>(vazio);
   const [erros, setErros] = useState<Partial<Record<keyof Formulario, string>>>({});
   const [buscandoCep, setBuscandoCep] = useState(false);
@@ -343,8 +341,7 @@ function FichaCliente({
         <SheetContent
           side={celular ? "bottom" : "right"}
           className={
-            "flex flex-col gap-0 p-0 " +
-            (celular ? "max-h-[92svh]" : "w-full sm:max-w-md")
+            "flex flex-col gap-0 p-0 " + (celular ? "max-h-[92svh]" : "w-full sm:max-w-md")
           }
         >
           <SheetHeader className="border-b border-border px-5 py-4 text-left">
@@ -501,7 +498,7 @@ function FichaCliente({
                 />
               </Campo>
 
-              {editando && (
+              {editando && ehDono && (
                 <Button
                   type="button"
                   variant="destructive"

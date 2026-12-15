@@ -66,6 +66,13 @@
       "breakpoints": true
     },
     {
+      "idx": 9,
+      "version": "7",
+      "when": 1797398400000,
+      "tag": "0009_so_dono_apaga",
+      "breakpoints": true
+    },
+    {
       "idx": 10,
       "version": "7",
       "when": 1797484800000,

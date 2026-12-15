@@ -105,6 +105,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       trade_name: nomeFantasia(org as Record<string, unknown> | null),
       org_id: empresa.orgId,
       can_edit_org: empresa.podeEditar,
+      is_owner: empresa.ehDono,
     } as {
       id: string;
       email: string | null;
@@ -113,6 +114,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       trade_name: string | null;
       org_id: string;
       can_edit_org: boolean;
+      is_owner: boolean;
     } & { [K in (typeof camposEmpresa)[number]]: NonNullable<ProfileInput[K]> | null };
   });
 

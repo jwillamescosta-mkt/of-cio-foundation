@@ -97,6 +97,7 @@ import {
 } from "@/lib/documentos-pdf";
 import { maskPhone, onlyDigits } from "@/lib/format";
 import { useMarcaPdf } from "@/lib/use-marca-pdf";
+import { useEhDono } from "@/lib/use-eh-dono";
 
 export const Route = createFileRoute("/_authenticated/orcamentos/$id")({
   head: () => ({
@@ -248,6 +249,7 @@ function Editor({
   const salvarFn = useServerFn(salvarOrcamento);
   const statusFn = useServerFn(mudarStatusOrcamento);
   const excluirFn = useServerFn(excluirOrcamento);
+  const ehDono = useEhDono();
   const listarCli = useServerFn(listarClientes);
 
   const inicial = useMemo(() => estadoInicial(tabela, detalhe), [tabela, detalhe]);
@@ -1019,7 +1021,7 @@ function Editor({
         </section>
       )}
 
-      {detalhe && !bloqueado && documentos.length === 0 && (
+      {detalhe && !bloqueado && ehDono && documentos.length === 0 && (
         <div>
           {confirmarExclusao ? (
             <div className="space-y-3 bg-card p-4">
