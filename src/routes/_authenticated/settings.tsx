@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { CampoCorDoApp, CampoOficio } from "@/components/ajustes-empresa";
+import { CampoMensagemFinal } from "@/components/mensagem-final-empresa";
 import { Loader2, Upload, ImageIcon, PenLine } from "lucide-react";
 import { maskCPF, maskCNPJ, maskCEP, onlyDigits, isValidCPF, isValidCNPJ } from "@/lib/format";
 
@@ -273,6 +274,13 @@ function SettingsPage() {
         description="Escolhido no cadastro. O app mostra só o que é deste ofício: tabela de preços, materiais, contrato e certificado."
       >
         <CampoOficio />
+      </Section>
+
+      <Section
+        title="Mensagem final do orçamento"
+        description="Aparece no fim do PDF quando a chave Incluir mensagem final está ligada no orçamento."
+      >
+        <CampoMensagemFinal />
       </Section>
 
       <Section title="Dados fiscais" description="Usado nos documentos oficiais.">

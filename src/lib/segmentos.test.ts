@@ -100,3 +100,14 @@ test("marcenaria não mostra exemplos de estofados; estofados fica como estava",
   assert.equal(e.rotuloRetorno, "Próxima higienização sugerida");
   assert.equal(e.mesesRetorno, 6);
 });
+
+test("cada ofício tem a sua mensagem final, no mesmo modelo", () => {
+  for (const s of listaSegmentos) {
+    const m = s.mensagemFinal;
+    assert.equal(m.titulo, "O que você ganha");
+    assert.equal(m.beneficios.length, 3);
+    assert.ok(m.perda.length > 0);
+    assert.ok(m.chamada.includes("{validade}"));
+    assert.ok(m.chamada.includes("Responda SIM no WhatsApp"));
+  }
+});
