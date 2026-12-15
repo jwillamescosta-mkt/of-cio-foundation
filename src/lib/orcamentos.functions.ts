@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { empresaDoUsuario } from "@/lib/empresa";
+import { empresaDoUsuario, MENSAGEM_SO_DONO_APAGA } from "@/lib/empresa";
 import {
   comQuantidadeDasMedidas,
   type ItemOrcamento,
@@ -576,13 +576,14 @@ export const mudarStatusOrcamento = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Exclui um orçamento que ainda não tem documentos emitidos. */
+/** Exclui um orçamento que ainda não tem documentos emitidos. Só o dono. */
 export const excluirOrcamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { orgId } = await empresaDoUsuario(supabase, userId);
+    const { orgId, ehDono } = await empresaDoUsuario(supabase, userId);
+    if (!ehDono) throw new Error(MENSAGEM_SO_DONO_APAGA);
     const { count } = await supabase
       .from("issued_documents")
       .select("id", { count: "exact", head: true })

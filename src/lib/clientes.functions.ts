@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { empresaDoUsuario } from "@/lib/empresa";
+import { empresaDoUsuario, MENSAGEM_SO_DONO_APAGA } from "@/lib/empresa";
 
 const digitos = (v: string | null | undefined) => (v ? v.replace(/\D+/g, "") : v);
 const texto = (max: number) =>
@@ -90,7 +90,11 @@ export const listarClientes = createServerFn({ method: "GET" })
     const busca = data.busca?.replace(/[%,()]/g, " ").trim();
     if (busca) {
       const soDigitos = busca.replace(/\D+/g, "");
-      const filtros = [`name.ilike.%${busca}%`, `address_district.ilike.%${busca}%`, `address_city.ilike.%${busca}%`];
+      const filtros = [
+        `name.ilike.%${busca}%`,
+        `address_district.ilike.%${busca}%`,
+        `address_city.ilike.%${busca}%`,
+      ];
       if (soDigitos.length >= 3) filtros.push(`phone.ilike.%${soDigitos}%`);
       consulta = consulta.or(filtros.join(","));
     }
@@ -131,13 +135,14 @@ export const salvarCliente = createServerFn({ method: "POST" })
     return criado;
   });
 
-/** Exclui um cliente da empresa do usuário. */
+/** Exclui um cliente da empresa do usuário. Só o dono. */
 export const excluirCliente = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { orgId } = await empresaDoUsuario(supabase, userId);
+    const { orgId, ehDono } = await empresaDoUsuario(supabase, userId);
+    if (!ehDono) throw new Error(MENSAGEM_SO_DONO_APAGA);
     const { data: apagado, error } = await supabase
       .from("clients")
       .delete()
