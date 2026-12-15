@@ -9,12 +9,11 @@
 export const VERSAO_TEXTOS_LEGAIS = "14/12/2026";
 
 /**
- * Quem responde pelo Ofício. Preencha `documento` (CPF ou CNPJ) quando estiver
- * definido; enquanto for null, a página não mostra a linha.
+ * Quem responde pelo Ofício. Só o nome e a cidade: o CPF do dono nunca aparece
+ * nas páginas. Quando houver CNPJ, ele entra aqui com o OK do dono.
  */
 export const RESPONSAVEL = {
-  nome: "Ofício",
-  documento: null as string | null,
+  nome: "José Willames Santos da Costa",
   cidade: "Maceió/AL",
 };
 
@@ -25,6 +24,7 @@ export const POLITICA_DE_PRIVACIDADE: SecaoLegal[] = [
     titulo: "1. Quem somos",
     paragrafos: [
       "O Ofício é um aplicativo para prestadores de serviço organizarem clientes, orçamentos, contratos, recibos e estoque. Esta política explica quais dados pessoais o Ofício trata, para quê e como você exerce os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).",
+      `O Ofício é mantido por ${RESPONSAVEL.nome}, de ${RESPONSAVEL.cidade}.`,
     ],
   },
   {
