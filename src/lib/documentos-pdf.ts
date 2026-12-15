@@ -26,6 +26,7 @@ import {
   type NivelOrcamento,
 } from "@/lib/orcamento";
 import { linhaComQuantidade, nomeComMedidas, textoQuantidade } from "@/lib/medidas";
+import { chamadaComValidade, type MensagemFinal } from "@/lib/mensagem-final";
 import { clarear, iniciais, marcaPadrao, type MarcaPdf } from "@/lib/marca";
 
 const ESQ = 44;
@@ -626,7 +627,68 @@ export type OrcamentoParaPdf = {
   service_date: string | null;
   service_address: string | null;
   notes: string | null;
+  /** Bloco persuasivo do fim. Null quando o prestador desligou ou não há texto. */
+  mensagem_final?: MensagemFinal | null;
 };
+
+/**
+ * Bloco final do orçamento: título, benefícios, o que o cliente perde se adiar e,
+ * numa faixa na cor da empresa, a chamada com a validade.
+ */
+function blocoMensagemFinal(w: Escritor, p: Paleta, m: MensagemFinal, validade: string | null) {
+  const pad = 16;
+  const util = w.largura - pad * 2 - 3;
+  const titulo = m.titulo ? quebrarTexto(m.titulo, 12.5, util, true) : [];
+  const beneficios = m.beneficios.map((b) => quebrarTexto(b, 10, util - 14));
+  const perda = m.perda ? quebrarTexto(m.perda, 9.5, util) : [];
+  const chamadaTexto = m.chamada ? chamadaComValidade(m.chamada, validade) : "";
+  const chamada = chamadaTexto ? quebrarTexto(chamadaTexto, 10.5, w.largura - pad * 2, true) : [];
+
+  const alturaCorpo =
+    pad +
+    titulo.length * 16 +
+    (titulo.length ? 6 : 0) +
+    beneficios.reduce((t, l) => t + l.length * 13.5 + 4, 0) +
+    (perda.length ? 6 + perda.length * 12.5 : 0) +
+    pad;
+  const alturaChamada = chamada.length ? 14 + chamada.length * 14 : 0;
+  w.espaco(alturaCorpo + alturaChamada);
+
+  const x = w.esq;
+  w.pdf.retangulo(x, w.y, w.largura, alturaCorpo, p.claro);
+  w.pdf.retangulo(x, w.y, 3, alturaCorpo, p.acento);
+  let y = w.y + pad;
+  for (const l of titulo) {
+    w.pdf.texto(x + pad + 3, y + 12, l, { tamanho: 12.5, negrito: true, cor: p.acento });
+    y += 16;
+  }
+  if (titulo.length) y += 6;
+  for (const linhas of beneficios) {
+    w.pdf.circulo(x + pad + 6, y + 6.5, 2.2, { preenchimento: p.acento });
+    for (const l of linhas) {
+      w.pdf.texto(x + pad + 17, y + 10, l, { tamanho: 10, cor: TINTA });
+      y += 13.5;
+    }
+    y += 4;
+  }
+  if (perda.length) {
+    y += 6;
+    for (const l of perda) {
+      w.pdf.texto(x + pad + 3, y + 9.5, l, { tamanho: 9.5, cor: CINZA });
+      y += 12.5;
+    }
+  }
+  w.y += alturaCorpo;
+  if (chamada.length) {
+    w.pdf.retangulo(x, w.y, w.largura, alturaChamada, p.acento);
+    let yc = w.y + 7;
+    for (const l of chamada) {
+      w.pdf.texto(x + pad, yc + 12, l, { tamanho: 10.5, negrito: true, cor: BRANCO });
+      yc += 14;
+    }
+    w.y += alturaChamada;
+  }
+}
 
 /** PDF do orçamento para mandar ao cliente. Mostra as opções lado a lado (até três por linha). */
 export function pdfOrcamento(
@@ -706,6 +768,13 @@ export function pdfOrcamento(
   if (finais.length) {
     w.pular(18);
     caixas(w, p, finais);
+  }
+
+  if (o.mensagem_final) {
+    w.pular(18);
+    blocoMensagemFinal(w, p, o.mensagem_final, o.valid_until ? dataBR(o.valid_until) : null);
+    // A chamada do bloco já diz como aprovar
+    if (o.mensagem_final.chamada && !o.chosen_level_id) return fechar(w, empresa, p, cab);
   }
 
   w.pular(16);
