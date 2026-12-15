@@ -1,7 +1,7 @@
 // Testes da leitura dos campos de dinheiro. Rodar com `npm test` (Node 22, sem dependências).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { campoParaCentavos, centavosParaCampo } from "./orcamento.ts";
+import { campoParaCentavos, centavosParaCampo, percentualDesconto } from "./orcamento.ts";
 
 test("vírgula decimal, como no teclado brasileiro", () => {
   assert.equal(campoParaCentavos("220"), 22000);
@@ -38,4 +38,13 @@ test("ida e volta entre campo e centavos", () => {
   for (const c of [1, 50, 22000, 62700, 123456]) {
     assert.equal(campoParaCentavos(centavosParaCampo(c)), c);
   }
+});
+
+test("percentual do desconto para o cliente", () => {
+  assert.equal(percentualDesconto(1000, 22800), "4,4%");
+  assert.equal(percentualDesconto(2000, 20000), "10%");
+  assert.equal(percentualDesconto(0, 20000), null);
+  assert.equal(percentualDesconto(500, 0), null);
+  assert.equal(percentualDesconto(30000, 20000), "100%");
+  assert.equal(percentualDesconto(1, 1000000), "menos de 1%");
 });

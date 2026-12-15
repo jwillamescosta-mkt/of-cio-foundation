@@ -139,6 +139,17 @@ export function campoParaCentavos(v: string) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 }
 
+/**
+ * Percentual do desconto sobre o subtotal, para mostrar ao cliente ("5%", "12,5%").
+ * Null quando não há desconto ou subtotal.
+ */
+export function percentualDesconto(desconto: number, subtotal: number): string | null {
+  if (desconto <= 0 || subtotal <= 0) return null;
+  const pct = (Math.min(desconto, subtotal) / subtotal) * 100;
+  const texto = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(pct);
+  return texto === "0" ? "menos de 1%" : `${texto}%`;
+}
+
 /** Formata centavos em R$ 1.234,56. */
 export function reais(centavos: number | null | undefined) {
   return new Intl.NumberFormat("pt-BR", {
@@ -156,14 +167,20 @@ export const novoId = () =>
 /** Tabela modelo para empresas de higienização de estofados. Preços em branco: cada empresa preenche os seus. */
 export const modeloEstofados = {
   niveis: [
-    { name: "Só higienização", description: "Limpeza profunda com extração" },
     {
-      name: "Higienização e impermeabilização",
-      description: "Limpeza mais proteção contra líquidos e manchas",
+      name: "Higienização completa",
+      description:
+        "Limpeza profunda com extratora: aspiração, aplicação de produto e extração da sujeira, de manchas comuns, ácaros e odores.",
     },
     {
-      name: "Higienização e proteção pet",
-      description: "Limpeza mais tratamento contra odor e pelos de animais",
+      name: "Higienização com impermeabilização",
+      description:
+        "Higienização completa e impermeabilização, que protege o tecido contra líquidos e manchas.",
+    },
+    {
+      name: "Higienização com proteção pet",
+      description:
+        "Higienização completa e tratamento contra odor, pelos e manchas de animais de estimação.",
     },
   ],
   itens: [

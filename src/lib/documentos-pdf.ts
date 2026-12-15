@@ -17,6 +17,7 @@ import {
   type EmpresaDocumento,
 } from "@/lib/documentos";
 import {
+  percentualDesconto,
   reais,
   subtotalNivel,
   totalItem,
@@ -441,7 +442,9 @@ function cartoesOpcoes(
         (m.marcada ? 22 : 0) + m.nome.length * 15 + (m.desc.length ? 6 + m.desc.length * 12 : 0),
     ),
   );
-  const alturaBase = 16 + (desconto > 0 ? 24 : 0) + 12 + tamTotal + 4;
+  // Com uma opção só e desconto, cabe ainda a linha "Você economiza"
+  const alturaBase =
+    16 + (desconto > 0 ? 24 : 0) + 12 + tamTotal + 4 + (desconto > 0 && n === 1 ? 16 : 0);
   const altura = 4 + pad + alturaTopo + alturaBase + pad;
   w.espaco(altura);
 
@@ -491,13 +494,27 @@ function cartoesOpcoes(
         w.pdf.textoDireita(x + largura - pad, yy, valor, { tamanho: 9, cor: corApoio });
       };
       linhaValor("Subtotal", reais(m.subtotal), yb + 8);
-      linhaValor("Desconto", `- ${reais(Math.min(desconto, m.subtotal))}`, yb + 20);
+      // Desconto em destaque, com o percentual, para o cliente ver quanto ganha
+      const pct = percentualDesconto(desconto, m.subtotal);
+      const corDesconto = m.marcada ? BRANCO : p.acento;
+      w.pdf.texto(x + pad, yb + 21, pct ? `Desconto de ${pct}` : "Desconto", {
+        tamanho: 10,
+        negrito: true,
+        cor: corDesconto,
+      });
+      w.pdf.textoDireita(x + largura - pad, yb + 21, `- ${reais(m.subtotal - m.total)}`, {
+        tamanho: 10,
+        negrito: true,
+        cor: corDesconto,
+      });
       yb += 24;
     } else if (desconto > 0) {
+      const pct = percentualDesconto(desconto, m.subtotal);
       alinhar(`Subtotal ${reais(m.subtotal)}`, yb + 8, { tamanho: 8, cor: corApoio });
-      alinhar(`Desconto - ${reais(Math.min(desconto, m.subtotal))}`, yb + 20, {
+      alinhar(`Desconto - ${reais(m.subtotal - m.total)}${pct ? ` (${pct})` : ""}`, yb + 20, {
         tamanho: 8,
-        cor: corApoio,
+        negrito: true,
+        cor: m.marcada ? BRANCO : p.acento,
       });
       yb += 24;
     }
@@ -511,6 +528,14 @@ function cartoesOpcoes(
         negrito: true,
         cor: corTotal,
       });
+      if (m.subtotal > m.total) {
+        w.pdf.textoDireita(
+          x + largura - pad,
+          base + 16,
+          `Você economiza ${reais(m.subtotal - m.total)}`,
+          { tamanho: 9, cor: corApoio },
+        );
+      }
       return;
     }
     alinhar("Total", yb + 8, { tamanho: 8, cor: corApoio });

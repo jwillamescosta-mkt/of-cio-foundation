@@ -350,7 +350,12 @@ function FichaNivel({
         </>
       }
     >
-      <Campo rotulo="Nome" erro={erro} htmlFor="nivel-nome">
+      <Campo
+        rotulo="Nome do serviço"
+        dica="É o título que o cliente vê no orçamento. Use um nome claro e completo."
+        erro={erro}
+        htmlFor="nivel-nome"
+      >
         <Input
           id="nivel-nome"
           value={nome}
@@ -367,13 +372,14 @@ function FichaNivel({
       </p>
       <Campo
         rotulo="O que inclui"
-        dica="Aparece no orçamento, embaixo do nome."
+        dica="Aparece no orçamento, embaixo do nome. Diga o que o cliente recebe com este serviço."
         htmlFor="nivel-desc"
       >
         <Textarea
           id="nivel-desc"
           rows={3}
           className="text-base"
+          placeholder={ramo.exemploDescricaoOpcao}
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
         />
