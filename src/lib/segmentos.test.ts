@@ -94,8 +94,8 @@ test("marcenaria não mostra exemplos de estofados; estofados fica como estava",
   assert.doesNotMatch(textosMarcenaria, /higieniz|impermeab|estofad|sof[áa]/i);
   assert.equal(m.modeloTabela, "marcenaria");
   const e = segmentos.estofados;
-  assert.equal(e.exemploOpcao, "Só higienização");
-  assert.equal(e.exemploNomeOpcao, "Higienização e impermeabilização");
+  assert.equal(e.exemploOpcao, "Higienização completa");
+  assert.equal(e.exemploNomeOpcao, "Higienização com impermeabilização");
   assert.equal(e.exemploInsumo, "Impermeabilizante");
   assert.equal(e.rotuloRetorno, "Próxima higienização sugerida");
   assert.equal(e.mesesRetorno, 6);

@@ -40,10 +40,12 @@ export type ConfigSegmento = {
    * Em quem não usa, a conta continua lá, fechada, a um toque.
    */
   custoDoProjeto: boolean;
-  /** Exemplo de opção de serviço na tabela de preços ("Só higienização", "MDF branco"). */
+  /** Exemplo de opção de serviço na tabela de preços ("Higienização completa", "MDF branco"). */
   exemploOpcao: string;
   /** Exemplo do nome de uma opção nova, no campo vazio. */
   exemploNomeOpcao: string;
+  /** Exemplo do que uma opção inclui, no campo vazio. */
+  exemploDescricaoOpcao: string;
   /** Exemplo do nome de um insumo novo, no campo vazio. */
   exemploInsumo: string;
   /** Como o certificado chama a volta sugerida ("Próxima higienização sugerida"). */
@@ -89,8 +91,10 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     custoDoProjeto: false,
     rotuloInsumo: "Produto",
     rotuloInsumoPlural: "produtos",
-    exemploOpcao: "Só higienização",
-    exemploNomeOpcao: "Higienização e impermeabilização",
+    exemploOpcao: "Higienização completa",
+    exemploNomeOpcao: "Higienização com impermeabilização",
+    exemploDescricaoOpcao:
+      "Ex.: Limpeza profunda com extratora, tira sujeira, manchas comuns, ácaros e odores.",
     exemploInsumo: "Impermeabilizante",
     rotuloRetorno: "Próxima higienização sugerida",
     mesesRetorno: 6,
@@ -111,6 +115,7 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
     rotuloInsumoPlural: "materiais",
     exemploOpcao: "MDF branco",
     exemploNomeOpcao: "MDF cor ou madeirado",
+    exemploDescricaoOpcao: "Ex.: Caixa e portas em MDF branco, ferragens comuns.",
     exemploInsumo: "Chapa de MDF 15 mm",
     rotuloRetorno: "Próxima revisão sugerida",
     mesesRetorno: 12,

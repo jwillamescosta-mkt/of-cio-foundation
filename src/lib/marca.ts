@@ -1,6 +1,7 @@
 /**
  * Identidade visual dos PDFs: cor de destaque, logo e assinatura da empresa.
- * A cor sai do logo enviado em Configurações. Sem logo, usa um azul escuro neutro.
+ * A cor segue a escolha da empresa em Configurações (Cor do app): a cor do logo, a cor
+ * escolhida ou o visual neutro do Ofício. Sem cor, usa um azul escuro neutro.
  */
 import type { Cor, ImagemPdf } from "@/lib/pdf";
 
@@ -89,4 +90,28 @@ export function iniciais(nome: string) {
     .slice(0, 2)
     .map((p) => p[0].toUpperCase())
     .join("");
+}
+
+/** "#1a2b3c" para Cor. Devolve null se não for uma cor válida. */
+export function corDoHex(hex: string | null | undefined): Cor | null {
+  const m = typeof hex === "string" ? /^#?([0-9a-f]{6})$/i.exec(hex.trim()) : null;
+  if (!m) return null;
+  return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255) as Cor;
+}
+
+/**
+ * Cor dos PDFs conforme a escolha da empresa: a cor escolhida, a cor do logo ou o azul
+ * neutro. Sempre escurecida o bastante para texto branco por cima.
+ */
+export function corDosDocumentos(
+  fonte: "logo" | "cor" | "oficio",
+  corEscolhida: string | null,
+  corLogo: Cor | null,
+): Cor {
+  if (fonte === "oficio") return corPadrao;
+  if (fonte === "cor") {
+    const c = corDoHex(corEscolhida);
+    if (c) return escurecerParaTextoBranco(c);
+  }
+  return corLogo ?? corPadrao;
 }

@@ -17,6 +17,7 @@ import {
   type EmpresaDocumento,
 } from "@/lib/documentos";
 import {
+  percentualDesconto,
   reais,
   subtotalNivel,
   totalItem,
@@ -174,8 +175,9 @@ function selo(
   lado: number,
 ) {
   if (marca.logo) {
+    // Margem pequena: o logo ocupa quase todo o quadro branco
     pdf.retangulo(x, y, lado, lado, BRANCO);
-    pdf.imagemNaCaixa(marca.logo, x + 6, y + 6, lado - 12, lado - 12);
+    pdf.imagemNaCaixa(marca.logo, x + 3, y + 3, lado - 6, lado - 6);
   } else {
     pdf.circulo(x + lado / 2, y + lado / 2, lado / 2, { preenchimento: BRANCO });
     pdf.textoCentro(x + lado / 2, y + lado / 2 + lado * 0.13, iniciais(nome), {
@@ -193,8 +195,9 @@ function faixaPrincipal(
   p: Paleta,
   cab: Cabecalho,
 ) {
-  const lado = 60;
-  const topo = 30;
+  // Com logo, o quadro é maior para o logo ficar legível
+  const lado = marca.logo ? 76 : 60;
+  const topo = marca.logo ? 26 : 30;
   const xTexto = ESQ + lado + 16;
   const larguraDoTexto = DIR - 178 - xTexto;
   const nome = limitarLinhas(
@@ -439,7 +442,9 @@ function cartoesOpcoes(
         (m.marcada ? 22 : 0) + m.nome.length * 15 + (m.desc.length ? 6 + m.desc.length * 12 : 0),
     ),
   );
-  const alturaBase = 16 + (desconto > 0 ? 24 : 0) + 12 + tamTotal + 4;
+  // Com uma opção só e desconto, cabe ainda a linha "Você economiza"
+  const alturaBase =
+    16 + (desconto > 0 ? 24 : 0) + 12 + tamTotal + 4 + (desconto > 0 && n === 1 ? 16 : 0);
   const altura = 4 + pad + alturaTopo + alturaBase + pad;
   w.espaco(altura);
 
@@ -483,20 +488,58 @@ function cartoesOpcoes(
       n === 1
         ? w.pdf.textoDireita(x + largura - pad, yy, texto, o)
         : w.pdf.texto(x + pad, yy, texto, o);
-    if (desconto > 0) {
+    if (desconto > 0 && n === 1) {
+      const linhaValor = (rotulo: string, valor: string, yy: number) => {
+        w.pdf.texto(x + pad, yy, rotulo, { tamanho: 9, cor: corApoio });
+        w.pdf.textoDireita(x + largura - pad, yy, valor, { tamanho: 9, cor: corApoio });
+      };
+      linhaValor("Subtotal", reais(m.subtotal), yb + 8);
+      // Desconto em destaque, com o percentual, para o cliente ver quanto ganha
+      const pct = percentualDesconto(desconto, m.subtotal);
+      const corDesconto = m.marcada ? BRANCO : p.acento;
+      w.pdf.texto(x + pad, yb + 21, pct ? `Desconto de ${pct}` : "Desconto", {
+        tamanho: 10,
+        negrito: true,
+        cor: corDesconto,
+      });
+      w.pdf.textoDireita(x + largura - pad, yb + 21, `- ${reais(m.subtotal - m.total)}`, {
+        tamanho: 10,
+        negrito: true,
+        cor: corDesconto,
+      });
+      yb += 24;
+    } else if (desconto > 0) {
+      const pct = percentualDesconto(desconto, m.subtotal);
       alinhar(`Subtotal ${reais(m.subtotal)}`, yb + 8, { tamanho: 8, cor: corApoio });
-      alinhar(`Desconto - ${reais(Math.min(desconto, m.subtotal))}`, yb + 20, {
+      alinhar(`Desconto - ${reais(m.subtotal - m.total)}${pct ? ` (${pct})` : ""}`, yb + 20, {
         tamanho: 8,
-        cor: corApoio,
+        negrito: true,
+        cor: m.marcada ? BRANCO : p.acento,
       });
       yb += 24;
     }
+    const corTotal = m.marcada ? BRANCO : outraEscolhida ? CINZA : p.acento;
+    if (n === 1) {
+      // Um cartão só: "Total" e o valor na mesma linha, um em cada ponta
+      const base = yb + 12 + m.tam;
+      w.pdf.texto(x + pad, base, "Total", { tamanho: 11, negrito: true, cor: corTexto });
+      w.pdf.textoDireita(x + largura - pad, base, reais(m.total), {
+        tamanho: m.tam,
+        negrito: true,
+        cor: corTotal,
+      });
+      if (m.subtotal > m.total) {
+        w.pdf.textoDireita(
+          x + largura - pad,
+          base + 16,
+          `Você economiza ${reais(m.subtotal - m.total)}`,
+          { tamanho: 9, cor: corApoio },
+        );
+      }
+      return;
+    }
     alinhar("Total", yb + 8, { tamanho: 8, cor: corApoio });
-    alinhar(reais(m.total), yb + 12 + m.tam, {
-      tamanho: m.tam,
-      negrito: true,
-      cor: m.marcada ? BRANCO : outraEscolhida ? CINZA : p.acento,
-    });
+    alinhar(reais(m.total), yb + 12 + m.tam, { tamanho: m.tam, negrito: true, cor: corTotal });
   });
   w.y += altura;
   return cortou;
@@ -518,8 +561,11 @@ function tabelaItens(
   const corValor = (id: string) => (escolhido && id !== escolhido ? CINZA : TINTA);
   const negritoValor = (id: string) => escolhido === id;
 
-  const nomesCab = niveis.map(
-    (nv) => limitarLinhas(quebrarTexto(nv.name, 8, larguraValor - 10, true), 2).linhas,
+  // Com uma opção só, o nome do serviço já está no cartão acima: a coluna vira "Valor"
+  const nomesCab = niveis.map((nv) =>
+    cols === 1
+      ? ["Valor"]
+      : limitarLinhas(quebrarTexto(nv.name, 8, larguraValor - 10, true), 2).linhas,
   );
   const alturaCab = Math.max(1, ...nomesCab.map((l) => l.length)) * 10 + 12;
   const cabecalho = () => {

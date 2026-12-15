@@ -1,11 +1,11 @@
 /**
  * Carrega a marca da empresa no navegador: busca o logo e a assinatura nos buckets
- * privados, converte para JPEG (fundo branco) e tira a cor de destaque do logo.
+ * privados, converte para JPEG (fundo branco) e define a cor conforme a escolha da empresa.
  * Se algo falhar, os PDFs saem com a marca padrão.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { corDoLogo, marcaPadrao, type MarcaPdf } from "@/lib/marca";
-import type { ImagemPdf } from "@/lib/pdf";
+import { corDoLogo, corDosDocumentos, marcaPadrao, type MarcaPdf } from "@/lib/marca";
+import type { Cor, ImagemPdf } from "@/lib/pdf";
 
 async function baixarImagem(bucket: "logos" | "signatures", caminho: string) {
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(caminho, 300);
@@ -42,20 +42,24 @@ async function paraJpeg(
 export async function carregarMarca(p: {
   logo_url: string | null;
   signature_url: string | null;
+  fonte: "logo" | "cor" | "oficio";
+  cor: string | null;
 }): Promise<MarcaPdf> {
   const marca: MarcaPdf = { ...marcaPadrao };
+  let corLogo: Cor | null = null;
   try {
     if (p.logo_url) {
       const bitmap = await baixarImagem("logos", p.logo_url);
       if (bitmap) {
         const { imagem, pixels } = await paraJpeg(bitmap, 480);
         marca.logo = imagem;
-        marca.cor = corDoLogo(pixels) ?? marcaPadrao.cor;
+        corLogo = corDoLogo(pixels);
       }
     }
   } catch {
     // segue com a marca padrão
   }
+  marca.cor = corDosDocumentos(p.fonte, p.cor, corLogo);
   try {
     if (p.signature_url) {
       const bitmap = await baixarImagem("signatures", p.signature_url);
