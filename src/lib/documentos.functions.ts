@@ -55,6 +55,7 @@ const entrada = z.discriminatedUnion("kind", [
       garantia_dias: z.number().int().min(0).max(3650),
       retorno_sugerido: dataISO.nullable(),
       rotulo_retorno: z.string().trim().min(1).max(60).optional(),
+      frase_servico: z.string().trim().min(1).max(120).optional(),
       observacoes: z
         .string()
         .trim()

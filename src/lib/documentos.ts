@@ -100,6 +100,8 @@ export type CamposCertificado = {
   retorno_sugerido: string | null;
   /** Como o ofício chama a volta ("Próxima revisão sugerida"). Documento antigo não tem. */
   rotulo_retorno?: string;
+  /** Frase do ofício depois de "Certificamos que". Sem ela, usa o nome do serviço. */
+  frase_servico?: string;
   observacoes: string | null;
 };
 

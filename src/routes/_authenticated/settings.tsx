@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { CampoCorDoApp, CampoOficio } from "@/components/ajustes-empresa";
 import { CampoMensagemFinal } from "@/components/mensagem-final-empresa";
+import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { Loader2, Upload, ImageIcon, PenLine } from "lucide-react";
 import { maskCPF, maskCNPJ, maskCEP, onlyDigits, isValidCPF, isValidCNPJ } from "@/lib/format";
 
@@ -105,6 +106,7 @@ function SettingsPage() {
     queryFn: () => fetchProfile(),
   });
 
+  const { ramo } = useAjustesEmpresa();
   const [form, setForm] = useState<FormState>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [signedLogo, setSignedLogo] = useState<string | null>(null);
@@ -243,7 +245,7 @@ function SettingsPage() {
           <Input
             value={form.trade_name ?? ""}
             onChange={(e) => set("trade_name", e.target.value)}
-            placeholder="Ex: PROLAV Higienização"
+            placeholder={ramo.exemploNomeFantasia}
           />
           <p className="mt-1 text-xs text-muted-foreground">
             Aparece em destaque no topo dos orçamentos e documentos. A razão social fica na linha de

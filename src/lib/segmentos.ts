@@ -54,6 +54,17 @@ export type ConfigSegmento = {
    * do serviço, o que o cliente perde se adiar e a chamada com a validade.
    */
   mensagemFinal: MensagemFinal;
+  /**
+   * Frase do certificado depois de "Certificamos que". Sem ela, o certificado usa o
+   * nome do serviço escolhido no orçamento ("o serviço de higienização completa foi realizado").
+   */
+  fraseCertificado: string | null;
+  /** Rótulo do campo de nome na tabela de preços ("Nome do serviço", "Nome do acabamento"). */
+  rotuloNomeOpcao: string;
+  /** Dica embaixo desse campo. */
+  dicaNomeOpcao: string;
+  /** Exemplo de nome fantasia em Configurações. */
+  exemploNomeFantasia: string;
   /** Como o certificado chama a volta sugerida ("Próxima higienização sugerida"). */
   rotuloRetorno: string;
   /** Meses até a volta sugerida no certificado. */
@@ -114,6 +125,10 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
       chamada:
         "Garanta este valor até {validade}. Responda SIM no WhatsApp e já agendamos seu horário.",
     },
+    fraseCertificado: null,
+    rotuloNomeOpcao: "Nome do serviço",
+    dicaNomeOpcao: "É o título que o cliente vê no orçamento. Use um nome claro e completo.",
+    exemploNomeFantasia: "Ex: Silva Higienização de Estofados",
     rotuloRetorno: "Próxima higienização sugerida",
     mesesRetorno: 6,
     exemploProdutos: "Ex.: extratora, xampu neutro, impermeabilizante.",
@@ -147,6 +162,10 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
       chamada:
         "Garanta este valor até {validade}. Responda SIM no WhatsApp e já reservamos a sua produção.",
     },
+    fraseCertificado: "a fabricação e montagem dos móveis sob medida foi realizada",
+    rotuloNomeOpcao: "Nome do acabamento",
+    dicaNomeOpcao: "É como o cliente vê esta opção no orçamento, como MDF branco ou MDF madeirado.",
+    exemploNomeFantasia: "Ex: Silva Móveis Planejados",
     rotuloRetorno: "Próxima revisão sugerida",
     mesesRetorno: 12,
     exemploProdutos: "Ex.: MDF 15 mm, fita de borda, dobradiças com amortecedor.",

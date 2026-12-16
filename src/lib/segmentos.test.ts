@@ -90,6 +90,10 @@ test("marcenaria não mostra exemplos de estofados; estofados fica como estava",
     m.rotuloRetorno,
     m.exemploProdutos,
     m.observacaoCertificado,
+    m.fraseCertificado,
+    m.rotuloNomeOpcao,
+    m.dicaNomeOpcao,
+    m.exemploNomeFantasia,
   ].join(" ");
   assert.doesNotMatch(textosMarcenaria, /higieniz|impermeab|estofad|sof[áa]/i);
   assert.equal(m.modeloTabela, "marcenaria");
@@ -110,4 +114,15 @@ test("cada ofício tem a sua mensagem final, no mesmo modelo", () => {
     assert.ok(m.chamada.includes("{validade}"));
     assert.ok(m.chamada.includes("Responda SIM no WhatsApp"));
   }
+});
+
+test("nenhum exemplo mostra o nome de uma empresa real, e o certificado fala de cada ofício", () => {
+  for (const s of listaSegmentos) {
+    assert.doesNotMatch(s.exemploNomeFantasia, /prolav/i);
+    assert.ok(s.rotuloNomeOpcao.startsWith("Nome do"));
+  }
+  assert.equal(segmentos.estofados.fraseCertificado, null);
+  assert.equal(segmentos.estofados.rotuloNomeOpcao, "Nome do serviço");
+  assert.match(segmentos.marcenaria.fraseCertificado ?? "", /móveis sob medida/);
+  assert.equal(segmentos.marcenaria.rotuloNomeOpcao, "Nome do acabamento");
 });
