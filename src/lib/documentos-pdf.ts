@@ -1149,7 +1149,8 @@ function certificado(
 
   // Para quem e o quê
   const servico = orcamento.nivel ? orcamento.nivel.name.toLowerCase() : "higienização";
-  w.paragrafo(`Certificamos que o serviço de ${servico} foi realizado para`, {
+  const frase = c.frase_servico ?? `o serviço de ${servico} foi realizado`;
+  w.paragrafo(`Certificamos que ${frase} para`, {
     tamanho: 11,
     cor: CINZA,
     centro: true,

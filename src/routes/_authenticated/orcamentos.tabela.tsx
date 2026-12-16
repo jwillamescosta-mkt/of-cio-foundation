@@ -351,8 +351,8 @@ function FichaNivel({
       }
     >
       <Campo
-        rotulo="Nome do serviço"
-        dica="É o título que o cliente vê no orçamento. Use um nome claro e completo."
+        rotulo={ramo.rotuloNomeOpcao}
+        dica={ramo.dicaNomeOpcao}
         erro={erro}
         htmlFor="nivel-nome"
       >

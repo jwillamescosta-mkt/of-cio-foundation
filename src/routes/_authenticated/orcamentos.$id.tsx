@@ -1958,6 +1958,7 @@ function FolhaDocumento({
             garantia_dias: Math.max(0, Math.round(Number(garantia) || 0)),
             retorno_sugerido: retorno || null,
             rotulo_retorno: ramo.rotuloRetorno,
+            ...(ramo.fraseCertificado ? { frase_servico: ramo.fraseCertificado } : {}),
             observacoes: observacoes.trim() || null,
           },
         },
