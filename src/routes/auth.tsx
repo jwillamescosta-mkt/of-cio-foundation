@@ -12,6 +12,7 @@ import { mensagemErroAuth } from "@/lib/erros-auth";
 import { cadastroRecusadoPorConvite, linkQueroSerCliente } from "@/lib/convites";
 import { OpcoesOficio } from "@/components/escolher-oficio";
 import type { Segmento } from "@/lib/segmentos";
+import { problemaNaSenha, SENHA_MINIMA } from "@/lib/senha";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -67,6 +68,11 @@ function AuthPage() {
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
+    const problemaSenha = problemaNaSenha(password);
+    if (problemaSenha) {
+      toast.error("Escolha outra senha", { description: problemaSenha });
+      return;
+    }
     if (!ramo) {
       toast.error("Escolha o seu ofício", {
         description: "Assim o Ofício mostra o que você precisa no dia a dia.",
@@ -274,12 +280,14 @@ function AuthPage() {
                     id="password-signup"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={SENHA_MINIMA}
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Mínimo de 6 caracteres. Evite senhas comuns, como 123456 ou o seu nome.
+                    Mínimo de {SENHA_MINIMA} caracteres. Evite senhas comuns, como 12345678 ou o seu
+                    nome.
                   </p>
                 </div>
                 <fieldset className="space-y-2">

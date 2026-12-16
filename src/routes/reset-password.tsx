@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { problemaNaSenha, SENHA_MINIMA } from "@/lib/senha";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -58,6 +59,11 @@ function ResetPasswordPage() {
       toast.error("As senhas não conferem");
       return;
     }
+    const problemaSenha = problemaNaSenha(password);
+    if (problemaSenha) {
+      toast.error("Escolha outra senha", { description: problemaSenha });
+      return;
+    }
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
@@ -101,10 +107,12 @@ function ResetPasswordPage() {
                 id="new-password"
                 type="password"
                 required
-                minLength={6}
+                minLength={SENHA_MINIMA}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">Mínimo de {SENHA_MINIMA} caracteres.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirmar senha</Label>
@@ -112,7 +120,8 @@ function ResetPasswordPage() {
                 id="confirm-password"
                 type="password"
                 required
-                minLength={6}
+                minLength={SENHA_MINIMA}
+                autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
               />
