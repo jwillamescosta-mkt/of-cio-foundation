@@ -11,6 +11,7 @@ import type { Unidade } from "./estoque.ts";
 import { insumosEstofados } from "./estoque.ts";
 import type { NomeModeloTabela } from "./modelos-tabela.ts";
 import type { MensagemFinal } from "./mensagem-final.ts";
+import type { ProvaSocial } from "./prova-social.ts";
 
 export type Segmento = "estofados" | "marcenaria";
 
@@ -54,6 +55,11 @@ export type ConfigSegmento = {
    * do serviço, o que o cliente perde se adiar e a chamada com a validade.
    */
   mensagemFinal: MensagemFinal;
+  /**
+   * Ponto de partida da prova social do orçamento: título e rótulos dos números que
+   * fazem sentido no ofício. Os valores vêm vazios, a empresa preenche com os dela.
+   */
+  provaSocial: ProvaSocial;
   /**
    * Frase do certificado depois de "Certificamos que". Sem ela, o certificado usa o
    * nome do serviço escolhido no orçamento ("o serviço de higienização completa foi realizado").
@@ -125,6 +131,17 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
       chamada:
         "Garanta este valor até {validade}. Responda SIM no WhatsApp e já agendamos seu horário.",
     },
+    provaSocial: {
+      titulo: "Quem já confiou no nosso trabalho",
+      numeros: [
+        { valor: "", rotulo: "estofados higienizados" },
+        { valor: "", rotulo: "de experiência" },
+        { valor: "", rotulo: "nota dos clientes no Google" },
+      ],
+      antesDepois: [],
+      depoimentos: [],
+      imprensa: "",
+    },
     fraseCertificado: null,
     rotuloNomeOpcao: "Nome do serviço",
     dicaNomeOpcao: "É o título que o cliente vê no orçamento. Use um nome claro e completo.",
@@ -161,6 +178,17 @@ export const segmentos: Record<Segmento, ConfigSegmento> = {
         "Quanto mais tarde a produção entra na fila, mais tarde o seu ambiente fica pronto, e o preço do material pode mudar.",
       chamada:
         "Garanta este valor até {validade}. Responda SIM no WhatsApp e já reservamos a sua produção.",
+    },
+    provaSocial: {
+      titulo: "Quem já confiou no nosso trabalho",
+      numeros: [
+        { valor: "", rotulo: "ambientes entregues" },
+        { valor: "", rotulo: "de experiência" },
+        { valor: "", rotulo: "nota dos clientes no Google" },
+      ],
+      antesDepois: [],
+      depoimentos: [],
+      imprensa: "",
     },
     fraseCertificado: "a fabricação e montagem dos móveis sob medida foi realizada",
     rotuloNomeOpcao: "Nome do acabamento",

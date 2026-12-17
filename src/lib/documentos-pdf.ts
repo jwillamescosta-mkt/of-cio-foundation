@@ -5,7 +5,14 @@
  * Visual: faixa no topo com a cor e o logo da empresa (marca), caixas de informação,
  * opções do orçamento lado a lado e um certificado com moldura e selo de garantia.
  */
-import { A4, DocumentoPdf, quebrarTexto, larguraTexto, type Cor } from "@/lib/pdf";
+import {
+  A4,
+  DocumentoPdf,
+  quebrarTexto,
+  larguraTexto,
+  type Cor,
+  type ImagemPdf,
+} from "@/lib/pdf";
 import {
   dataBR,
   nomeCurto,
@@ -27,6 +34,7 @@ import {
 } from "@/lib/orcamento";
 import { linhaComQuantidade, nomeComMedidas, textoQuantidade } from "@/lib/medidas";
 import { chamadaComValidade, type MensagemFinal } from "@/lib/mensagem-final";
+import { semAspas, TITULO_PADRAO_PROVA, type ProvaSocial } from "@/lib/prova-social";
 import { clarear, iniciais, marcaPadrao, type MarcaPdf } from "@/lib/marca";
 
 const ESQ = 44;
@@ -629,7 +637,104 @@ export type OrcamentoParaPdf = {
   notes: string | null;
   /** Bloco persuasivo do fim. Null quando o prestador desligou ou não há texto. */
   mensagem_final?: MensagemFinal | null;
+  /** Prova social da empresa, com as fotos já carregadas. Null quando desligada ou vazia. */
+  prova_social?: ProvaSocialPdf | null;
 };
+
+/** Prova social pronta para o PDF: as fotos de antes e depois já em JPEG. */
+export type ProvaSocialPdf = Omit<ProvaSocial, "antesDepois"> & {
+  antesDepois: { legenda: string; antes: ImagemPdf; depois: ImagemPdf }[];
+};
+
+/**
+ * Bloco de prova social: números do trabalho em cartões lado a lado, fotos de antes e
+ * depois, depoimentos curtos e a menção na imprensa. Só desenha o que tem conteúdo.
+ */
+function blocoProvaSocial(w: Escritor, p: Paleta, prova: ProvaSocialPdf) {
+  secao(w, p, prova.titulo || TITULO_PADRAO_PROVA, 130);
+
+  if (prova.numeros.length) {
+    const vao = 10;
+    const pad = 12;
+    const qtd = prova.numeros.length;
+    const largura = (w.largura - vao * (qtd - 1)) / qtd;
+    const rotulos = prova.numeros.map((n) => quebrarTexto(n.rotulo, 8.5, largura - pad * 2));
+    const altura = pad + 22 + 4 + Math.max(...rotulos.map((r) => r.length)) * 11 + pad;
+    w.espaco(altura);
+    prova.numeros.forEach((n, i) => {
+      const x = w.esq + i * (largura + vao);
+      w.pdf.retangulo(x, w.y, largura, altura, p.claro);
+      w.pdf.textoCentro(x + largura / 2, w.y + pad + 18, n.valor, {
+        tamanho: 20,
+        negrito: true,
+        cor: p.acento,
+      });
+      rotulos[i].forEach((l, j) => {
+        w.pdf.textoCentro(x + largura / 2, w.y + pad + 22 + 4 + 9 + j * 11, l, {
+          tamanho: 8.5,
+          cor: CINZA,
+        });
+      });
+    });
+    w.y += altura;
+  }
+
+  for (const par of prova.antesDepois) {
+    const vao = 10;
+    const largura = (w.largura - vao) / 2;
+    const alturaFoto = Math.round(largura * 0.6);
+    const legenda = par.legenda ? quebrarTexto(par.legenda, 9, w.largura) : [];
+    w.espaco(14 + alturaFoto + (legenda.length ? 6 + legenda.length * 12 : 0));
+    w.pular(14);
+    (
+      [
+        ["ANTES", par.antes],
+        ["DEPOIS", par.depois],
+      ] as const
+    ).forEach(([rotulo, img], i) => {
+      const x = w.esq + i * (largura + vao);
+      w.pdf.retangulo(x, w.y, largura, alturaFoto, p.claro);
+      w.pdf.imagemNaCaixa(img, x, w.y, largura, alturaFoto);
+      const lr = larguraTexto(rotulo, 7.5, true) + 12;
+      w.pdf.retangulo(x + 8, w.y + 8, lr, 15, i === 0 ? TINTA : p.acento);
+      w.pdf.texto(x + 14, w.y + 18.5, rotulo, { tamanho: 7.5, negrito: true, cor: BRANCO });
+    });
+    w.y += alturaFoto;
+    if (legenda.length) {
+      w.y += 6;
+      for (const l of legenda) {
+        w.pdf.textoCentro(w.esq + w.largura / 2, w.y + 9, l, { tamanho: 9, cor: CINZA });
+        w.y += 12;
+      }
+    }
+  }
+
+  for (const d of prova.depoimentos) {
+    const pad = 14;
+    const util = w.largura - pad * 2 - 3;
+    const linhas = quebrarTexto(`“${semAspas(d.texto)}”`, 10, util);
+    const altura = pad + linhas.length * 14 + (d.autor ? 6 + 11 : 0) + pad;
+    w.espaco(14 + altura);
+    w.pular(14);
+    w.pdf.retangulo(w.esq, w.y, w.largura, altura, p.claro);
+    w.pdf.retangulo(w.esq, w.y, 3, altura, p.acento);
+    let y = w.y + pad;
+    for (const l of linhas) {
+      w.pdf.texto(w.esq + pad + 3, y + 10, l, { tamanho: 10, italico: true, cor: TINTA });
+      y += 14;
+    }
+    if (d.autor) {
+      y += 6;
+      w.pdf.texto(w.esq + pad + 3, y + 8.5, d.autor, { tamanho: 8.5, negrito: true, cor: CINZA });
+    }
+    w.y += altura;
+  }
+
+  if (prova.imprensa) {
+    w.pular(12);
+    w.paragrafo(`Na imprensa: ${prova.imprensa}`, { tamanho: 9, cor: CINZA });
+  }
+}
 
 /**
  * Bloco final do orçamento: título, benefícios, o que o cliente perde se adiar e,
@@ -768,6 +873,11 @@ export function pdfOrcamento(
   if (finais.length) {
     w.pular(18);
     caixas(w, p, finais);
+  }
+
+  if (o.prova_social) {
+    w.pular(6);
+    blocoProvaSocial(w, p, o.prova_social);
   }
 
   if (o.mensagem_final) {
