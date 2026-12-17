@@ -25,7 +25,24 @@ export type MaterialAjuda = {
 };
 
 export const materialAjuda: Record<Segmento, MaterialAjuda> = {
-  estofados: { guia: null, videos: [] },
+  estofados: {
+    guia: {
+      titulo: "Do preço ao recibo no Ofício",
+      descricao:
+        "Da tabela de preços ao recibo, com o estoque baixando sozinho, uma tela por página, feito para ler no celular.",
+      arquivo: "/ajuda/oficio-guia-de-estofados.pdf",
+      passos: [
+        "Entrar no Ofício",
+        "Montar a tabela de preços de estofados",
+        "Cadastrar os produtos e registrar a compra",
+        "Dizer quanto produto cada peça gasta",
+        "Cadastrar o cliente e montar o orçamento",
+        "Mandar o orçamento pelo WhatsApp e marcar a opção escolhida",
+        "Tirar o recibo e marcar o serviço como feito",
+      ],
+    },
+    videos: [],
+  },
   marcenaria: {
     guia: {
       titulo: "Como fazer um orçamento no Ofício",
