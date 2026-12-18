@@ -348,6 +348,7 @@ export type Database = {
           brand_color: string | null
           brand_source: string
           closing_message: Json | null
+          social_proof: Json | null
           bank_name: string | null
           created_at: string
           document_number: string | null
@@ -381,6 +382,7 @@ export type Database = {
           brand_color?: string | null
           brand_source?: string
           closing_message?: Json | null
+          social_proof?: Json | null
           bank_name?: string | null
           created_at?: string
           document_number?: string | null
@@ -413,6 +415,7 @@ export type Database = {
           brand_color?: string | null
           brand_source?: string
           closing_message?: Json | null
+          social_proof?: Json | null
           bank_name?: string | null
           created_at?: string
           document_number?: string | null
@@ -582,6 +585,7 @@ export type Database = {
           discount_cents: number
           id: string
           include_closing: boolean
+          include_proof: boolean
           items: NonNullable<Json>
           labor_cents: number | null
           levels: NonNullable<Json>
@@ -609,6 +613,7 @@ export type Database = {
           discount_cents?: number
           id?: string
           include_closing?: boolean
+          include_proof?: boolean
           items?: NonNullable<Json>
           labor_cents?: number | null
           levels?: NonNullable<Json>
@@ -635,6 +640,7 @@ export type Database = {
           discount_cents?: number
           id?: string
           include_closing?: boolean
+          include_proof?: boolean
           items?: NonNullable<Json>
           labor_cents?: number | null
           levels?: NonNullable<Json>

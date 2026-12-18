@@ -10,6 +10,7 @@ import { empresaDoUsuario } from "@/lib/empresa";
 import { situacaoSegmento } from "@/lib/segmentos";
 import { fonteMarca, normalizarHex } from "@/lib/identidade";
 import { LIMITES_MENSAGEM, normalizarMensagemFinal } from "@/lib/mensagem-final";
+import { LIMITES_PROVA, normalizarProvaSocial } from "@/lib/prova-social";
 
 export const lerAjustesEmpresa = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -32,6 +33,9 @@ export const lerAjustesEmpresa = createServerFn({ method: "GET" })
       fonteMarca: fonteMarca(linha.brand_source),
       corMarca: normalizarHex(linha.brand_color),
       mensagemFinal: normalizarMensagemFinal(linha.closing_message),
+      provaSocial: normalizarProvaSocial(linha.social_proof),
+      // Pasta das fotos da prova social no Storage
+      orgId: empresa.orgId,
       podeEditar: empresa.podeEditar,
     };
   });
@@ -44,6 +48,7 @@ async function atualizarEmpresa(
     brand_source?: string;
     brand_color?: string | null;
     closing_message?: Json;
+    social_proof?: Json;
   },
 ) {
   const empresa = await empresaDoUsuario(supabase, userId);
@@ -113,3 +118,42 @@ export const salvarMensagemFinal = createServerFn({ method: "POST" })
       closing_message: normalizarMensagemFinal(data),
     }),
   );
+
+/**
+ * Prova social dos orçamentos. Item vazio ou incompleto sai; tudo vazio apaga o bloco.
+ * As fotos têm que estar na pasta da própria empresa.
+ */
+export const salvarProvaSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const L = LIMITES_PROVA;
+    const curto = (max: number) => z.string().trim().max(max);
+    return z
+      .object({
+        titulo: curto(L.titulo),
+        numeros: z
+          .array(z.object({ valor: curto(L.valor), rotulo: curto(L.rotulo) }))
+          .max(L.numeros),
+        antesDepois: z
+          .array(
+            z.object({ legenda: curto(L.legenda), antes: curto(L.caminho), depois: curto(L.caminho) }),
+          )
+          .max(L.antesDepois),
+        depoimentos: z
+          .array(z.object({ texto: curto(L.depoimento), autor: curto(L.autor) }))
+          .max(L.depoimentos),
+        imprensa: curto(L.imprensa),
+      })
+      .parse(input);
+  })
+  .handler(async ({ data, context }) => {
+    const { orgId } = await empresaDoUsuario(context.supabase, context.userId);
+    const fotos = data.antesDepois.flatMap((f) => [f.antes, f.depois]).filter(Boolean);
+    if (fotos.some((c) => !c.startsWith(`${orgId}/`) || c.includes(".."))) {
+      throw new Error("Foto inválida. Envie a foto de novo.");
+    }
+    const prova = normalizarProvaSocial(data);
+    return atualizarEmpresa(context.supabase, context.userId, {
+      social_proof: prova as unknown as Json,
+    });
+  });
