@@ -97,6 +97,7 @@ import {
 } from "@/lib/documentos-pdf";
 import { maskPhone, onlyDigits } from "@/lib/format";
 import { useMarcaPdf } from "@/lib/use-marca-pdf";
+import { useProvaSocialPdf } from "@/lib/use-prova-social-pdf";
 import { useEhDono } from "@/lib/use-eh-dono";
 
 export const Route = createFileRoute("/_authenticated/orcamentos/$id")({
@@ -187,6 +188,7 @@ type EstadoInicial = {
   endereco: string;
   obs: string;
   incluirMensagem: boolean;
+  incluirProva: boolean;
   materiais: MaterialProjeto[];
   maoDeObra: string;
   margem: string;
@@ -209,6 +211,7 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
       endereco: "",
       obs: "",
       incluirMensagem: true,
+      incluirProva: true,
       materiais: [],
       maoDeObra: "",
       margem: "",
@@ -228,6 +231,7 @@ function estadoInicial(tabela: Tabela, detalhe: Detalhe | null): EstadoInicial {
     endereco: o.service_address ?? "",
     obs: o.notes ?? "",
     incluirMensagem: o.include_closing ?? true,
+    incluirProva: o.include_proof ?? true,
     materiais: o.materials,
     maoDeObra: centavosParaCampo(o.labor_cents),
     margem: margemParaCampo(o.margin_pct),
@@ -245,6 +249,7 @@ function Editor({
 }) {
   const navigate = useNavigate();
   const marca = useMarcaPdf();
+  const provaPdf = useProvaSocialPdf();
   const qc = useQueryClient();
   const salvarFn = useServerFn(salvarOrcamento);
   const statusFn = useServerFn(mudarStatusOrcamento);
@@ -264,6 +269,7 @@ function Editor({
   const [endereco, setEndereco] = useState(inicial.endereco);
   const [obs, setObs] = useState(inicial.obs);
   const [incluirMensagem, setIncluirMensagem] = useState(inicial.incluirMensagem);
+  const [incluirProva, setIncluirProva] = useState(inicial.incluirProva);
   const [materiais, setMateriais] = useState<MaterialProjeto[]>(inicial.materiais);
   const [maoDeObra, setMaoDeObra] = useState(inicial.maoDeObra);
   const [margem, setMargem] = useState(inicial.margem);
@@ -424,6 +430,7 @@ function Editor({
           service_date: dataServico || null,
           service_address: endereco,
           include_closing: incluirMensagem,
+          include_proof: incluirProva,
           materials: materiais.map((m) => ({ ...m, name: m.name.trim() })),
           labor_cents: maoDeObra.trim() ? campoParaCentavos(maoDeObra) : null,
           margin_pct: campoParaMargem(margem),
@@ -485,6 +492,7 @@ function Editor({
         service_date: dataServico || null,
         service_address: endereco || null,
         notes: obs || null,
+        prova_social: incluirProva ? provaPdf : null,
         mensagem_final: incluirMensagem ? mensagemFinal : null,
       },
       marca,
@@ -888,6 +896,24 @@ function Editor({
             checked={incluirMensagem}
             disabled={bloqueado}
             onCheckedChange={mexeu(setIncluirMensagem)}
+          />
+        </div>
+        <div className="flex items-start justify-between gap-4 bg-card p-4">
+          <div>
+            <Label htmlFor="orc-prova" className="text-base font-normal text-foreground">
+              Incluir prova social
+            </Label>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {provaPdf
+                ? "Números do seu trabalho, fotos de antes e depois e depoimentos, antes da mensagem final. O texto fica em Configurações."
+                : "Ainda não tem nada preenchido. Preencha em Configurações, em Prova social do orçamento."}
+            </p>
+          </div>
+          <Switch
+            id="orc-prova"
+            checked={incluirProva}
+            disabled={bloqueado}
+            onCheckedChange={mexeu(setIncluirProva)}
           />
         </div>
       </section>

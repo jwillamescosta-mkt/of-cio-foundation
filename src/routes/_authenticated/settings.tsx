@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { CampoCorDoApp, CampoOficio } from "@/components/ajustes-empresa";
 import { CampoMensagemFinal } from "@/components/mensagem-final-empresa";
+import { CampoProvaSocial } from "@/components/prova-social-empresa";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { Loader2, Upload, ImageIcon, PenLine } from "lucide-react";
 import { maskCPF, maskCNPJ, maskCEP, onlyDigits, isValidCPF, isValidCNPJ } from "@/lib/format";
@@ -283,6 +284,13 @@ function SettingsPage() {
         description="Aparece no fim do PDF quando a chave Incluir mensagem final está ligada no orçamento."
       >
         <CampoMensagemFinal />
+      </Section>
+
+      <Section
+        title="Prova social do orçamento"
+        description="Números do seu trabalho, fotos de antes e depois e o que os clientes dizem. Aparece no PDF antes da mensagem final quando a chave Incluir prova social está ligada no orçamento."
+      >
+        <CampoProvaSocial />
       </Section>
 
       <Section title="Dados fiscais" description="Usado nos documentos oficiais.">

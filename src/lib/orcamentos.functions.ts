@@ -263,7 +263,7 @@ export const excluirItemTabela = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------------------
 
 const colunasOrcamento =
-  "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, notes, valid_until, service_date, service_address, sent_at, approved_at, done_at, supply_cost_cents, include_closing, created_at, updated_at";
+  "id, number, status, client_id, levels, items, chosen_level_id, discount_cents, notes, valid_until, service_date, service_address, sent_at, approved_at, done_at, supply_cost_cents, include_closing, include_proof, created_at, updated_at";
 
 /** Só no orçamento aberto: o custo do projeto não vai para a lista. */
 const colunasDetalhe = `${colunasOrcamento}, materials, labor_cents, margin_pct` as const;
@@ -286,6 +286,7 @@ type LinhaOrcamento = {
   done_at: string | null;
   supply_cost_cents: number | null;
   include_closing: boolean;
+  include_proof: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -411,6 +412,7 @@ export const salvarOrcamento = createServerFn({ method: "POST" })
         service_date: data,
         service_address: texto(300),
         include_closing: z.boolean().default(true),
+        include_proof: z.boolean().default(true),
         materials: z.array(materialSchema).max(LIMITE_MATERIAIS).default([]),
         labor_cents: centavos.nullable().default(null),
         margin_pct: z.number().min(0).max(LIMITE_MARGEM).nullable().default(null),
