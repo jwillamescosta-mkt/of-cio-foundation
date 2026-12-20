@@ -90,21 +90,28 @@ O movimento existe para explicar o que mudou, nunca para enfeitar. Tudo é feito
 - Com "reduzir movimento" ligado no aparelho, tudo aparece no estado final.
 - Sem JavaScript, nada fica escondido.
 
-| Efeito                                         | Classe ou componente            | Onde                                |
-| ---------------------------------------------- | ------------------------------- | ----------------------------------- |
-| Entrada ao abrir a tela, em sequência          | `.entrar` com `--i`             | Todas as telas; cada troca de rota  |
-| Título que sobe linha por linha                | `.linha-titulo`                 | Abertura da página pública          |
-| Revelação na rolagem                           | `data-revelar` + `useRevelar()` | Página pública                      |
-| Frase que acende palavra por palavra           | `FraseRolagem`                  | Página pública                      |
-| Um dia contado na rolagem, seção presa na tela | `DiaRolagem`                    | Página pública                      |
-| Linha de progresso da leitura                  | `.progresso-rolagem`            | Página pública                      |
-| Exemplo do comando por voz                     | `DemoComando`                   | Página pública e folha do microfone |
-| Bloco que responde ao ponteiro                 | `.bloco-vivo`                   | Blocos de recurso e de resumo       |
-| Botão principal que inverte as cores           | `.botao-vivo`                   | Ação principal                      |
-| Link que redesenha o traço                     | `.link-vivo`                    | Ação secundária                     |
-| Toque que afunda de leve                       | `.toque` e botões               | Barra inferior e botões             |
-| Anel que desliza até o item ativo              | `.anel-nav`                     | Barra inferior                      |
-| Troca de tema em círculo, a partir do toque    | `trocarTema()`                  | Botão de tema                       |
+| Efeito                                                    | Classe ou componente             | Onde                                                       |
+| --------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| Entrada ao abrir a tela, em sequência                     | `.entrar` com `--i`              | Todas as telas; cada troca de rota                         |
+| Título que sobe linha por linha                           | `.linha-titulo`                  | Abertura da página pública                                 |
+| Revelação na rolagem                                      | `data-revelar` + `useRevelar()`  | Página pública                                             |
+| Frase que acende palavra por palavra                      | `FraseRolagem`                   | Página pública                                             |
+| Um dia contado na rolagem, seção presa na tela            | `DiaRolagem`                     | Página pública                                             |
+| Linha de progresso da leitura                             | `.progresso-rolagem`             | Página pública                                             |
+| Exemplo do comando por voz                                | `DemoComando`                    | Página pública e folha do microfone                        |
+| Bloco que responde ao ponteiro                            | `.bloco-vivo`                    | Blocos de recurso e de resumo                              |
+| Botão principal que inverte as cores                      | `.botao-vivo`                    | Ação principal                                             |
+| Link que redesenha o traço                                | `.link-vivo`                     | Ação secundária                                            |
+| Toque que afunda de leve                                  | `.toque` e botões                | Barra inferior e botões                                    |
+| Anel que desliza até o item ativo                         | `.anel-nav`                      | Barra inferior                                             |
+| Troca de tema em círculo, a partir do toque               | `trocarTema()`                   | Botão de tema                                              |
+| Tour de primeiro uso: escurece e ilumina um botão por vez | `TourPrimeiroUso`, `abrirTour()` | Primeira entrada; revisto na Ajuda                         |
+| Botão que vira barra de progresso e termina num check     | `BotaoProgresso`                 | Gerar orçamento, Salvar alterações                         |
+| Check curto no meio da tela ao salvar                     | `mostrarConfirmacao()`           | Cliente, recibo, contrato, certificado, orçamento aprovado |
+| Segurar para apagar: anel que enche em 1 s                | `BotaoSegurar`                   | Excluir cliente, orçamento, opção, peça e insumo           |
+| Medidor de força da senha                                 | `MedidorSenha`                   | Cadastro e troca de senha                                  |
+
+Animações de uso (tour, progresso, check, segurar, medidor) duram de 150 a 300 ms e usam `--mov-rapido`; a barra de progresso e o anel de segurar são a exceção, porque mostram tempo real. O tour aparece uma vez por aparelho (chave `oficio:tour-visto` no localStorage) e os passos vêm de `src/lib/tour.ts`: os mesmos em todos os ofícios, com as frases adaptadas a cada um. Excluir nunca é um toque só: segure por 1 segundo (teclado: segurar Enter ou Espaço; leitor de tela: dois toques). Com "reduzir movimento", o anel de segurar enche em quatro passos, porque mostra quanto falta.
 
 O anel continua sendo a assinatura: ele pulsa quando o microfone ouve, anda pela linha do tempo e abre a troca de tema. Fora do foco do teclado, só um anel aparece por vez.
 

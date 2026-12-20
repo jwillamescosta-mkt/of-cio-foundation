@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BotaoProgresso, useConcluido } from "@/components/check-animado";
+import { mostrarConfirmacao } from "@/components/confirmacao-salvo";
+import { BotaoSegurar } from "@/components/botao-segurar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -284,7 +287,8 @@ function Editor({
   const [folhaPecas, setFolhaPecas] = useState(false);
   const [folhaCliente, setFolhaCliente] = useState(false);
   const [folhaDoc, setFolhaDoc] = useState<TipoDocumento | null>(null);
-  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  // O botão de salvar mostra o check por um instante antes de trocar pelos botões de envio
+  const salvamento = useConcluido();
   const [erros, setErros] = useState<string[]>([]);
 
   const qClientes = useQuery({
@@ -440,8 +444,10 @@ function Editor({
       toast.success(detalhe ? "Orçamento salvo" : "Orçamento criado");
       qc.invalidateQueries({ queryKey: ["orcamentos"] });
       qc.invalidateQueries({ queryKey: ["orcamento", r.id] });
-      setSujo(false);
-      if (!detalhe) navigate({ to: "/orcamentos/$id", params: { id: r.id }, replace: true });
+      salvamento.concluir(() => {
+        setSujo(false);
+        if (!detalhe) navigate({ to: "/orcamentos/$id", params: { id: r.id }, replace: true });
+      });
     },
     onError: erroToast("Não foi possível salvar"),
   });
@@ -459,6 +465,7 @@ function Editor({
     onSuccess: (_r, s) => {
       if (s !== "enviado")
         toast.success(`Orçamento marcado como ${statusOrcamento[s].rotulo.toLowerCase()}`);
+      if (s === "aprovado") mostrarConfirmacao("Orçamento aprovado");
       qc.invalidateQueries({ queryKey: ["orcamentos"] });
       qc.invalidateQueries({ queryKey: ["orcamento", detalhe!.orcamento.id] });
     },
@@ -932,10 +939,17 @@ function Editor({
       <section className="space-y-4 border-t border-border pt-5">
         {(!detalhe || sujo) && !bloqueado ? (
           <div className="flex flex-wrap items-center gap-5">
-            <Button className="botao-vivo" onClick={aoSalvar} disabled={mSalvar.isPending}>
-              {mSalvar.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {detalhe ? "Salvar alterações" : "Salvar orçamento"}
-            </Button>
+            <BotaoProgresso
+              className="botao-vivo"
+              onClick={aoSalvar}
+              estado={
+                salvamento.concluido ? "concluido" : mSalvar.isPending ? "carregando" : "parado"
+              }
+              rotuloCarregando={detalhe ? "Salvando" : "Gerando orçamento"}
+              rotuloConcluido={detalhe ? "Salvo" : "Orçamento pronto"}
+            >
+              {detalhe ? "Salvar alterações" : "Gerar orçamento"}
+            </BotaoProgresso>
             {detalhe && (
               <p className="text-sm text-muted-foreground">Salve para enviar o PDF atualizado.</p>
             )}
@@ -1048,29 +1062,13 @@ function Editor({
       )}
 
       {detalhe && !bloqueado && ehDono && documentos.length === 0 && (
-        <div>
-          {confirmarExclusao ? (
-            <div className="space-y-3 bg-card p-4">
-              <p className="text-base text-foreground">
-                Excluir este orçamento? Isso não pode ser desfeito.
-              </p>
-              <div className="flex items-center gap-5">
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => mExcluir.mutate()}
-                  disabled={mExcluir.isPending}
-                >
-                  Excluir orçamento
-                </Button>
-                <LinkAcao onClick={() => setConfirmarExclusao(false)}>Manter</LinkAcao>
-              </div>
-            </div>
-          ) : (
-            <LinkAcao className="text-muted-foreground" onClick={() => setConfirmarExclusao(true)}>
-              Excluir orçamento
-            </LinkAcao>
-          )}
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Excluir o orçamento não pode ser desfeito.
+          </p>
+          <BotaoSegurar aoConfirmar={() => mExcluir.mutate()} carregando={mExcluir.isPending}>
+            Segure para excluir o orçamento
+          </BotaoSegurar>
         </div>
       )}
 
@@ -1705,6 +1703,7 @@ function FolhaCliente({
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ["clientes"] });
       toast.success("Cliente cadastrado");
+      mostrarConfirmacao("Cliente cadastrado");
       aoEscolher(c as Cliente);
     },
     onError: erroToast("Não foi possível cadastrar"),
@@ -2000,6 +1999,7 @@ function FolhaDocumento({
         issued_at: r.conteudo.issued_at,
       });
       qc.invalidateQueries({ queryKey: ["orcamento", o.id] });
+      mostrarConfirmacao(`${nomeCurto[r.conteudo.kind]} emitido`);
       toast.success(`${nomeCurto[r.conteudo.kind]} ${numero(r.conteudo.number)} emitido`, {
         description: "Está na lista de documentos, pronto para enviar.",
       });

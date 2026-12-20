@@ -6,6 +6,7 @@ import { Copy, Loader2, MessageCircle, Package, Plus, Trash2 } from "lucide-reac
 import { toast } from "sonner";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 import { Button } from "@/components/ui/button";
+import { BotaoSegurar } from "@/components/botao-segurar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Campo, CampoDinheiro, classeSelect, Folha, LinkAcao } from "@/components/campo";
@@ -398,7 +399,6 @@ function FichaInsumo({
   const [contado, setContado] = useState("");
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string>();
-  const [confirmar, setConfirmar] = useState(false);
 
   const id = inicial?.id;
   useEffect(() => {
@@ -413,7 +413,6 @@ function FichaInsumo({
       setContado("");
       setMotivo("");
       setErro(undefined);
-      setConfirmar(false);
     }
   }, [inicial]);
 
@@ -673,31 +672,21 @@ function FichaInsumo({
       )}
 
       {id &&
-        (confirmar ? (
-          <div className="space-y-3 bg-card p-4">
-            <p className="text-base text-foreground">
-              {temHistorico
-                ? "Este insumo já tem histórico e não pode ser excluído. Desmarque “Em uso” para tirar da lista."
-                : "Excluir este insumo? Ele sai também das peças da tabela que o usam."}
-            </p>
-            <div className="flex items-center gap-5">
-              {!temHistorico && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => mExcluir.mutate()}
-                  disabled={mExcluir.isPending}
-                >
-                  Excluir insumo
-                </Button>
-              )}
-              <LinkAcao onClick={() => setConfirmar(false)}>Voltar</LinkAcao>
-            </div>
-          </div>
+        !historico.isLoading &&
+        (temHistorico ? (
+          <p className="text-sm text-muted-foreground">
+            Este insumo já tem histórico e não pode ser excluído. Desmarque “Em uso” para tirar da
+            lista.
+          </p>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
-            Excluir insumo
-          </Button>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              O insumo sai também das peças da tabela que o usam.
+            </p>
+            <BotaoSegurar aoConfirmar={() => mExcluir.mutate()} carregando={mExcluir.isPending}>
+              Segure para excluir o insumo
+            </BotaoSegurar>
+          </div>
         ))}
     </Folha>
   );

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { problemaNaSenha, SENHA_MINIMA } from "@/lib/senha";
+import { MedidorSenha } from "@/components/medidor-senha";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -109,9 +110,11 @@ function ResetPasswordPage() {
                 required
                 minLength={SENHA_MINIMA}
                 autoComplete="new-password"
+                aria-describedby="forca-senha-nova"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <MedidorSenha senha={password} id="forca-senha-nova" />
               <p className="text-xs text-muted-foreground">Mínimo de {SENHA_MINIMA} caracteres.</p>
             </div>
             <div className="space-y-2">

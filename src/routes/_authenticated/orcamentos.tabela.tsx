@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Plus, Tags, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BotaoSegurar } from "@/components/botao-segurar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo, CampoDinheiro, classeSelect, Folha, LinkAcao } from "@/components/campo";
@@ -298,14 +299,12 @@ function FichaNivel({
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
   const [erro, setErro] = useState<string>();
-  const [confirmar, setConfirmar] = useState(false);
 
   useEffect(() => {
     if (inicial) {
       setNome(inicial.name ?? "");
       setDescricao(inicial.description ?? "");
       setErro(undefined);
-      setConfirmar(false);
     }
   }, [inicial]);
 
@@ -384,29 +383,16 @@ function FichaNivel({
           onChange={(e) => setDescricao(e.target.value)}
         />
       </Campo>
-      {inicial?.id &&
-        (confirmar ? (
-          <div className="space-y-3 bg-card p-4">
-            <p className="text-base text-foreground">
-              Excluir esta opção? Os preços dela somem da tabela. Orçamentos já feitos não mudam.
-            </p>
-            <div className="flex items-center gap-5">
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => mExcluir.mutate()}
-                disabled={mExcluir.isPending}
-              >
-                Excluir opção
-              </Button>
-              <LinkAcao onClick={() => setConfirmar(false)}>Manter</LinkAcao>
-            </div>
-          </div>
-        ) : (
-          <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
-            Excluir opção
-          </Button>
-        ))}
+      {inicial?.id && (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Os preços desta opção somem da tabela. Orçamentos já feitos não mudam.
+          </p>
+          <BotaoSegurar aoConfirmar={() => mExcluir.mutate()} carregando={mExcluir.isPending}>
+            Segure para excluir a opção
+          </BotaoSegurar>
+        </div>
+      )}
     </Folha>
   );
 }
@@ -438,7 +424,6 @@ function FichaItem({
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [unidade, setUnidade] = useState<UnidadeCobranca>("un");
   const [erro, setErro] = useState<string>();
-  const [confirmar, setConfirmar] = useState(false);
 
   useEffect(() => {
     if (inicial) {
@@ -451,7 +436,6 @@ function FichaItem({
         ),
       );
       setErro(undefined);
-      setConfirmar(false);
       setMexeuConsumo(false);
     }
   }, [inicial]);
@@ -789,29 +773,16 @@ function FichaItem({
           </>
         )}
       </div>
-      {inicial?.id &&
-        (confirmar ? (
-          <div className="space-y-3 bg-card p-4">
-            <p className="text-base text-foreground">
-              Excluir esta peça da tabela? Orçamentos já feitos não mudam.
-            </p>
-            <div className="flex items-center gap-5">
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => mExcluir.mutate()}
-                disabled={mExcluir.isPending}
-              >
-                Excluir peça
-              </Button>
-              <LinkAcao onClick={() => setConfirmar(false)}>Manter</LinkAcao>
-            </div>
-          </div>
-        ) : (
-          <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
-            Excluir peça
-          </Button>
-        ))}
+      {inicial?.id && (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            A peça sai da tabela. Orçamentos já feitos não mudam.
+          </p>
+          <BotaoSegurar aoConfirmar={() => mExcluir.mutate()} carregando={mExcluir.isPending}>
+            Segure para excluir a peça
+          </BotaoSegurar>
+        </div>
+      )}
     </Folha>
   );
 }

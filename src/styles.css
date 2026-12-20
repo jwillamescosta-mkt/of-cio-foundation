@@ -588,3 +588,156 @@ html.trocando-tema::view-transition-new(root) {
 .folha-comando {
   border-radius: 0 !important;
 }
+
+/*
+ * Animações curtas de uso (150 a 300 ms). Só transform, opacity, cor e traço de SVG.
+ * "Reduzir movimento" desliga tudo pela regra da camada base.
+ */
+
+/* Tour de primeiro uso: a tela escurece e o anel ilumina um botão por vez */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  animation: aparecer var(--mov-rapido) var(--mov-curva) both;
+}
+.tour-luz {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  /* O escuro em volta do botão iluminado */
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.62);
+  transition:
+    transform 250ms var(--mov-curva),
+    width 250ms var(--mov-curva),
+    height 250ms var(--mov-curva);
+}
+.tour-cartao {
+  animation: cartao-tour 250ms var(--mov-curva) both;
+}
+.tour-cartao[data-lado="acima"] {
+  --de: 8px;
+}
+@keyframes cartao-tour {
+  from {
+    opacity: 0;
+    transform: translateY(var(--de, -8px));
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Check que se desenha */
+.check-animado path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: desenhar-check 250ms var(--mov-curva) both;
+}
+@keyframes desenhar-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Botão que vira barra de progresso e termina num check */
+.botao-progresso .barra-progresso {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.botao-progresso[data-estado="carregando"] .barra-progresso {
+  /* Sem saber quanto falta, corre rápido no começo e desacelera até 90% */
+  transform: scaleX(0.9);
+  transition: transform 4s cubic-bezier(0.1, 0.6, 0.3, 1);
+}
+.botao-progresso[data-estado="concluido"] .barra-progresso {
+  transform: scaleX(1);
+  transition: transform var(--mov-rapido) var(--mov-curva);
+}
+
+/* Check de confirmação ao salvar: entra, fica um instante e sai (1,1 s no total) */
+.confirmacao-salvo {
+  animation: confirmacao 1100ms var(--mov-curva) both;
+}
+.confirmacao-salvo .check-animado path {
+  animation-delay: 120ms;
+}
+@keyframes confirmacao {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  18%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Segurar para apagar: o anel enche em 1 segundo; soltar antes volta em 150 ms */
+.segurar {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.segurar-anel {
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.segurar-trilho {
+  opacity: 0.3;
+}
+.segurar-progresso {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 150ms var(--mov-curva);
+}
+.segurar[data-segurando="true"] .segurar-progresso {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1000ms linear;
+}
+@media (hover: hover) {
+  .segurar:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--destructive) 10%, transparent);
+  }
+}
+
+@layer base {
+  /*
+   * O anel do "segurar para apagar" mostra quanto falta: é informação, não enfeite.
+   * Com "reduzir movimento", enche em quatro passos, sem deslizar.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .segurar[data-segurando="true"] .segurar-progresso {
+      transition: stroke-dashoffset 1000ms steps(4, jump-start) !important;
+    }
+  }
+}
+
+/* Medidor de força da senha: cada traço enche da esquerda em 200 ms */
+.medidor-traco {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform var(--mov-rapido) var(--mov-curva),
+    background-color var(--mov-rapido) var(--mov-curva);
+}
+.medidor-traco[data-cheio="true"] {
+  transform: none;
+}
