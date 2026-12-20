@@ -664,3 +664,25 @@ html.trocando-tema::view-transition-new(root) {
   transform: scaleX(1);
   transition: transform var(--mov-rapido) var(--mov-curva);
 }
+
+/* Check de confirmação ao salvar: entra, fica um instante e sai (1,1 s no total) */
+.confirmacao-salvo {
+  animation: confirmacao 1100ms var(--mov-curva) both;
+}
+.confirmacao-salvo .check-animado path {
+  animation-delay: 120ms;
+}
+@keyframes confirmacao {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  18%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}

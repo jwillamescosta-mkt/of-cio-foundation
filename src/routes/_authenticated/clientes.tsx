@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { mostrarConfirmacao } from "@/components/confirmacao-salvo";
 import { excluirCliente, listarClientes, salvarCliente } from "@/lib/clientes.functions";
 import { useEhDono } from "@/lib/use-eh-dono";
 import { buscarCep, linkMapa, linkWhatsApp } from "@/lib/cep";
@@ -261,6 +262,7 @@ function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFec
     mutationFn: (f: Formulario) => salvar({ data: { ...f, source: f.source || null } }),
     onSuccess: () => {
       toast.success(editando ? "Cliente atualizado" : "Cliente cadastrado");
+      mostrarConfirmacao(editando ? "Cliente atualizado" : "Cliente cadastrado");
       qc.invalidateQueries({ queryKey: ["clientes"] });
       aoFechar();
     },

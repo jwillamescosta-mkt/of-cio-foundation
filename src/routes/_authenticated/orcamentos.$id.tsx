@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BotaoProgresso, useConcluido } from "@/components/check-animado";
+import { mostrarConfirmacao } from "@/components/confirmacao-salvo";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -464,6 +465,7 @@ function Editor({
     onSuccess: (_r, s) => {
       if (s !== "enviado")
         toast.success(`Orçamento marcado como ${statusOrcamento[s].rotulo.toLowerCase()}`);
+      if (s === "aprovado") mostrarConfirmacao("Orçamento aprovado");
       qc.invalidateQueries({ queryKey: ["orcamentos"] });
       qc.invalidateQueries({ queryKey: ["orcamento", detalhe!.orcamento.id] });
     },
@@ -1717,6 +1719,7 @@ function FolhaCliente({
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: ["clientes"] });
       toast.success("Cliente cadastrado");
+      mostrarConfirmacao("Cliente cadastrado");
       aoEscolher(c as Cliente);
     },
     onError: erroToast("Não foi possível cadastrar"),
@@ -2012,6 +2015,7 @@ function FolhaDocumento({
         issued_at: r.conteudo.issued_at,
       });
       qc.invalidateQueries({ queryKey: ["orcamento", o.id] });
+      mostrarConfirmacao(`${nomeCurto[r.conteudo.kind]} emitido`);
       toast.success(`${nomeCurto[r.conteudo.kind]} ${numero(r.conteudo.number)} emitido`, {
         description: "Está na lista de documentos, pronto para enviar.",
       });

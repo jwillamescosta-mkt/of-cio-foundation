@@ -8,6 +8,7 @@ import { EstiloDaMarca } from "@/components/marca-empresa";
 import { PerguntaOficio } from "@/components/escolher-oficio";
 import { AvisoPeriodoDeTeste } from "@/components/aviso-periodo-de-teste";
 import { TourPrimeiroUso } from "@/components/tour-primeiro-uso";
+import { ConfirmacaoSalvo } from "@/components/confirmacao-salvo";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -55,6 +56,8 @@ function AuthedShell() {
       <BottomNav />
       {/* Primeira entrada: ilumina um botão por vez; revisto na Ajuda */}
       <TourPrimeiroUso />
+      {/* Check curto ao salvar cliente, orçamento, recibo e contrato */}
+      <ConfirmacaoSalvo />
     </SidebarProvider>
   );
 }
