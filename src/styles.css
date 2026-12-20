@@ -632,3 +632,35 @@ html.trocando-tema::view-transition-new(root) {
     opacity: 0;
   }
 }
+
+/* Check que se desenha */
+.check-animado path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: desenhar-check 250ms var(--mov-curva) both;
+}
+@keyframes desenhar-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Botão que vira barra de progresso e termina num check */
+.botao-progresso .barra-progresso {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.botao-progresso[data-estado="carregando"] .barra-progresso {
+  /* Sem saber quanto falta, corre rápido no começo e desacelera até 90% */
+  transform: scaleX(0.9);
+  transition: transform 4s cubic-bezier(0.1, 0.6, 0.3, 1);
+}
+.botao-progresso[data-estado="concluido"] .barra-progresso {
+  transform: scaleX(1);
+  transition: transform var(--mov-rapido) var(--mov-curva);
+}

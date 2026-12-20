@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BotaoProgresso, useConcluido } from "@/components/check-animado";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -285,6 +286,8 @@ function Editor({
   const [folhaCliente, setFolhaCliente] = useState(false);
   const [folhaDoc, setFolhaDoc] = useState<TipoDocumento | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  // O botão de salvar mostra o check por um instante antes de trocar pelos botões de envio
+  const salvamento = useConcluido();
   const [erros, setErros] = useState<string[]>([]);
 
   const qClientes = useQuery({
@@ -440,8 +443,10 @@ function Editor({
       toast.success(detalhe ? "Orçamento salvo" : "Orçamento criado");
       qc.invalidateQueries({ queryKey: ["orcamentos"] });
       qc.invalidateQueries({ queryKey: ["orcamento", r.id] });
-      setSujo(false);
-      if (!detalhe) navigate({ to: "/orcamentos/$id", params: { id: r.id }, replace: true });
+      salvamento.concluir(() => {
+        setSujo(false);
+        if (!detalhe) navigate({ to: "/orcamentos/$id", params: { id: r.id }, replace: true });
+      });
     },
     onError: erroToast("Não foi possível salvar"),
   });
@@ -932,10 +937,17 @@ function Editor({
       <section className="space-y-4 border-t border-border pt-5">
         {(!detalhe || sujo) && !bloqueado ? (
           <div className="flex flex-wrap items-center gap-5">
-            <Button className="botao-vivo" onClick={aoSalvar} disabled={mSalvar.isPending}>
-              {mSalvar.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {detalhe ? "Salvar alterações" : "Salvar orçamento"}
-            </Button>
+            <BotaoProgresso
+              className="botao-vivo"
+              onClick={aoSalvar}
+              estado={
+                salvamento.concluido ? "concluido" : mSalvar.isPending ? "carregando" : "parado"
+              }
+              rotuloCarregando={detalhe ? "Salvando" : "Gerando orçamento"}
+              rotuloConcluido={detalhe ? "Salvo" : "Orçamento pronto"}
+            >
+              {detalhe ? "Salvar alterações" : "Gerar orçamento"}
+            </BotaoProgresso>
             {detalhe && (
               <p className="text-sm text-muted-foreground">Salve para enviar o PDF atualizado.</p>
             )}
