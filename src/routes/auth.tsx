@@ -13,6 +13,7 @@ import { cadastroRecusadoPorConvite, linkQueroSerCliente } from "@/lib/convites"
 import { OpcoesOficio } from "@/components/escolher-oficio";
 import type { Segmento } from "@/lib/segmentos";
 import { problemaNaSenha, SENHA_MINIMA } from "@/lib/senha";
+import { MedidorSenha } from "@/components/medidor-senha";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -282,9 +283,11 @@ function AuthPage() {
                     required
                     minLength={SENHA_MINIMA}
                     autoComplete="new-password"
+                    aria-describedby="forca-senha-cadastro"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
+                  <MedidorSenha senha={password} id="forca-senha-cadastro" />
                   <p className="text-xs text-muted-foreground">
                     Mínimo de {SENHA_MINIMA} caracteres. Evite senhas comuns, como 12345678 ou o seu
                     nome.

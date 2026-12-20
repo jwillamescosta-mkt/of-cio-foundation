@@ -729,3 +729,15 @@ html.trocando-tema::view-transition-new(root) {
     }
   }
 }
+
+/* Medidor de força da senha: cada traço enche da esquerda em 200 ms */
+.medidor-traco {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform var(--mov-rapido) var(--mov-curva),
+    background-color var(--mov-rapido) var(--mov-curva);
+}
+.medidor-traco[data-cheio="true"] {
+  transform: none;
+}
