@@ -78,6 +78,13 @@
       "when": 1797484800000,
       "tag": "0010_mensagem_final",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797571200000,
+      "tag": "0011_prova_social",
+      "breakpoints": true
     }
   ]
 }

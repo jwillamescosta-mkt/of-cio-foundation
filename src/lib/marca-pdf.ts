@@ -7,7 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { corDoLogo, corDosDocumentos, marcaPadrao, type MarcaPdf } from "@/lib/marca";
 import type { Cor, ImagemPdf } from "@/lib/pdf";
 
-async function baixarImagem(bucket: "logos" | "signatures", caminho: string) {
+export async function baixarImagem(
+  bucket: "logos" | "signatures" | "provas",
+  caminho: string,
+) {
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(caminho, 300);
   if (error || !data?.signedUrl) return null;
   const resposta = await fetch(data.signedUrl);
@@ -15,7 +18,7 @@ async function baixarImagem(bucket: "logos" | "signatures", caminho: string) {
   return createImageBitmap(await resposta.blob());
 }
 
-async function paraJpeg(
+export async function paraJpeg(
   bitmap: ImageBitmap,
   maximo: number,
 ): Promise<{ imagem: ImagemPdf; pixels: Uint8ClampedArray }> {
