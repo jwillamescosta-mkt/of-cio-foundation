@@ -15,18 +15,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { mostrarConfirmacao } from "@/components/confirmacao-salvo";
+import { BotaoSegurar } from "@/components/botao-segurar";
 import { excluirCliente, listarClientes, salvarCliente } from "@/lib/clientes.functions";
 import { useEhDono } from "@/lib/use-eh-dono";
 import { buscarCep, linkMapa, linkWhatsApp } from "@/lib/cep";
@@ -246,7 +237,6 @@ function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFec
   const [form, setForm] = useState<Formulario>(vazio);
   const [erros, setErros] = useState<Partial<Record<keyof Formulario, string>>>({});
   const [buscandoCep, setBuscandoCep] = useState(false);
-  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
   useEffect(() => {
     if (inicial) {
@@ -277,7 +267,6 @@ function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFec
     onSuccess: () => {
       toast.success("Cliente excluído");
       qc.invalidateQueries({ queryKey: ["clientes"] });
-      setConfirmarExclusao(false);
       aoFechar();
     },
     onError: (e: unknown) =>
@@ -501,14 +490,17 @@ function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFec
               </Campo>
 
               {editando && ehDono && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setConfirmarExclusao(true)}
-                >
-                  Excluir cliente
-                </Button>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    O cadastro some da sua lista. Isso não pode ser desfeito.
+                  </p>
+                  <BotaoSegurar
+                    aoConfirmar={() => form.id && mutacaoExcluir.mutate(form.id)}
+                    carregando={mutacaoExcluir.isPending}
+                  >
+                    Segure para excluir o cliente
+                  </BotaoSegurar>
+                </div>
               )}
             </div>
 
@@ -528,30 +520,6 @@ function FichaCliente({ inicial, aoFechar }: { inicial: Formulario | null; aoFec
           </form>
         </SheetContent>
       </Sheet>
-
-      <AlertDialog open={confirmarExclusao} onOpenChange={setConfirmarExclusao}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir {form.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              O cadastro some da sua lista. Isso não pode ser desfeito.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Manter</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (form.id) mutacaoExcluir.mutate(form.id);
-              }}
-              className="border border-destructive bg-transparent text-destructive hover:bg-destructive/10"
-            >
-              {mutacaoExcluir.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Excluir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

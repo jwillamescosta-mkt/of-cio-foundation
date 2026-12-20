@@ -686,3 +686,46 @@ html.trocando-tema::view-transition-new(root) {
     opacity: 0;
   }
 }
+
+/* Segurar para apagar: o anel enche em 1 segundo; soltar antes volta em 150 ms */
+.segurar {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.segurar-anel {
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.segurar-trilho {
+  opacity: 0.3;
+}
+.segurar-progresso {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 150ms var(--mov-curva);
+}
+.segurar[data-segurando="true"] .segurar-progresso {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1000ms linear;
+}
+@media (hover: hover) {
+  .segurar:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--destructive) 10%, transparent);
+  }
+}
+
+@layer base {
+  /*
+   * O anel do "segurar para apagar" mostra quanto falta: é informação, não enfeite.
+   * Com "reduzir movimento", enche em quatro passos, sem deslizar.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .segurar[data-segurando="true"] .segurar-progresso {
+      transition: stroke-dashoffset 1000ms steps(4, jump-start) !important;
+    }
+  }
+}

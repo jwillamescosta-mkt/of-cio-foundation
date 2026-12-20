@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BotaoProgresso, useConcluido } from "@/components/check-animado";
 import { mostrarConfirmacao } from "@/components/confirmacao-salvo";
+import { BotaoSegurar } from "@/components/botao-segurar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -286,7 +287,6 @@ function Editor({
   const [folhaPecas, setFolhaPecas] = useState(false);
   const [folhaCliente, setFolhaCliente] = useState(false);
   const [folhaDoc, setFolhaDoc] = useState<TipoDocumento | null>(null);
-  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   // O botão de salvar mostra o check por um instante antes de trocar pelos botões de envio
   const salvamento = useConcluido();
   const [erros, setErros] = useState<string[]>([]);
@@ -1062,29 +1062,13 @@ function Editor({
       )}
 
       {detalhe && !bloqueado && ehDono && documentos.length === 0 && (
-        <div>
-          {confirmarExclusao ? (
-            <div className="space-y-3 bg-card p-4">
-              <p className="text-base text-foreground">
-                Excluir este orçamento? Isso não pode ser desfeito.
-              </p>
-              <div className="flex items-center gap-5">
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => mExcluir.mutate()}
-                  disabled={mExcluir.isPending}
-                >
-                  Excluir orçamento
-                </Button>
-                <LinkAcao onClick={() => setConfirmarExclusao(false)}>Manter</LinkAcao>
-              </div>
-            </div>
-          ) : (
-            <LinkAcao className="text-muted-foreground" onClick={() => setConfirmarExclusao(true)}>
-              Excluir orçamento
-            </LinkAcao>
-          )}
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Excluir o orçamento não pode ser desfeito.
+          </p>
+          <BotaoSegurar aoConfirmar={() => mExcluir.mutate()} carregando={mExcluir.isPending}>
+            Segure para excluir o orçamento
+          </BotaoSegurar>
         </div>
       )}
 
