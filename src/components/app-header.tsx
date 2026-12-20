@@ -76,6 +76,7 @@ export function AppHeader() {
       <div className="flex items-center gap-1">
         <Link
           to="/ajuda"
+          data-tour="ajuda"
           aria-label="Ajuda"
           title="Ajuda"
           className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9 md:w-9"

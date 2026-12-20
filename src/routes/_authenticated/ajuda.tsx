@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CircleHelp, FileText, PlayCircle } from "lucide-react";
+import { CircleHelp, FileText, MousePointerClick, PlayCircle } from "lucide-react";
+import { abrirTour } from "@/components/tour-primeiro-uso";
 import { Button } from "@/components/ui/button";
 import { ajudaDoOficio } from "@/lib/ajuda";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
@@ -70,6 +71,28 @@ function AjudaPage() {
             </Button>
           </>
         )}
+      </section>
+
+      <section className="bg-card p-5">
+        <div className="flex items-start gap-3">
+          <MousePointerClick
+            className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
+            strokeWidth={1.5}
+          />
+          <div className="space-y-1">
+            <h3 className="text-[17px] font-medium text-foreground">Tour do app</h3>
+            <p className="text-base text-muted-foreground">
+              Mostra de novo, um por vez, os botões principais do Ofício.
+            </p>
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          className="mt-4 h-12 w-full text-base sm:w-auto"
+          onClick={abrirTour}
+        >
+          Ver o tour de novo
+        </Button>
       </section>
 
       <section className="bg-card p-5">

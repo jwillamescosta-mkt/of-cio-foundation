@@ -63,6 +63,7 @@ function ItemNav({ destino, ativo }: { destino: Destino; ativo: boolean }) {
     <li>
       <Link
         to={destino.url}
+        data-tour={destino.url.slice(1)}
         aria-current={ativo ? "page" : undefined}
         className={
           "toque flex h-full flex-col items-center justify-center gap-1 pt-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring " +
@@ -86,6 +87,7 @@ function BotaoMicrofone() {
         <button
           type="button"
           aria-label="Falar um comando"
+          data-tour="microfone"
           className="toque flex h-14 w-14 items-center justify-center bg-primary text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Mic className="h-6 w-6" strokeWidth={1.5} />

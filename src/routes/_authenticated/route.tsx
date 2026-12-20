@@ -7,6 +7,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { EstiloDaMarca } from "@/components/marca-empresa";
 import { PerguntaOficio } from "@/components/escolher-oficio";
 import { AvisoPeriodoDeTeste } from "@/components/aviso-periodo-de-teste";
+import { TourPrimeiroUso } from "@/components/tour-primeiro-uso";
 import { useAjustesEmpresa } from "@/lib/use-ajustes-empresa";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -52,6 +53,8 @@ function AuthedShell() {
         </main>
       </SidebarInset>
       <BottomNav />
+      {/* Primeira entrada: ilumina um botão por vez; revisto na Ajuda */}
+      <TourPrimeiroUso />
     </SidebarProvider>
   );
 }

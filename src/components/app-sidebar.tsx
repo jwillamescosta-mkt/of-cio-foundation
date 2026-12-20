@@ -47,7 +47,12 @@ const secondaryItems = [
 ] as const;
 
 // Só a conta dona do Ofício vê
-const itemConvites = { title: "Convites", url: "/convites", icon: MailPlus, enabled: true } as const;
+const itemConvites = {
+  title: "Convites",
+  url: "/convites",
+  icon: MailPlus,
+  enabled: true,
+} as const;
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -71,9 +76,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex h-12 items-center gap-2 px-2">
-          <span className="text-base font-medium tracking-tight">
-            {collapsed ? "O" : "Ofício"}
-          </span>
+          <span className="text-base font-medium tracking-tight">{collapsed ? "O" : "Ofício"}</span>
         </div>
       </SidebarHeader>
 
@@ -91,12 +94,10 @@ export function AppSidebar() {
                       isActive={isActive && item.enabled}
                       disabled={!item.enabled}
                       tooltip={item.title}
-                      className={
-                        !item.enabled ? "cursor-not-allowed opacity-50" : undefined
-                      }
+                      className={!item.enabled ? "cursor-not-allowed opacity-50" : undefined}
                     >
                       {item.enabled ? (
-                        <Link to={item.url}>
+                        <Link to={item.url} data-tour={item.url.slice(1)}>
                           <item.icon className="h-4 w-4" strokeWidth={1.5} />
                           <span>{item.title}</span>
                         </Link>

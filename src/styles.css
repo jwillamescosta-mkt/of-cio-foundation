@@ -588,3 +588,47 @@ html.trocando-tema::view-transition-new(root) {
 .folha-comando {
   border-radius: 0 !important;
 }
+
+/*
+ * Animações curtas de uso (150 a 300 ms). Só transform, opacity, cor e traço de SVG.
+ * "Reduzir movimento" desliga tudo pela regra da camada base.
+ */
+
+/* Tour de primeiro uso: a tela escurece e o anel ilumina um botão por vez */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  animation: aparecer var(--mov-rapido) var(--mov-curva) both;
+}
+.tour-luz {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  /* O escuro em volta do botão iluminado */
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.62);
+  transition:
+    transform 250ms var(--mov-curva),
+    width 250ms var(--mov-curva),
+    height 250ms var(--mov-curva);
+}
+.tour-cartao {
+  animation: cartao-tour 250ms var(--mov-curva) both;
+}
+.tour-cartao[data-lado="acima"] {
+  --de: 8px;
+}
+@keyframes cartao-tour {
+  from {
+    opacity: 0;
+    transform: translateY(var(--de, -8px));
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
